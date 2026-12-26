@@ -3206,10 +3206,8 @@
     dialog.ok-dialog .ok-row button.main.del { background: #b91c1c; border-color: #b91c1c; }
     dialog.ok-dialog button:disabled { opacity: 0.5; cursor: default; }
     @media print { dialog.ok-dialog { display: none !important; } }
-    /* 岡山県版：申し送りメモ・前回との比較 */
+    /* 岡山県版：前回との比較 */
     #ef-card-compare[hidden] { display: none; }
-    .ok-memo { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 14px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #0f172a; font: inherit; font-size: 16px; line-height: 1.5; resize: vertical; }
-    .ok-memo:focus-visible { outline: 3px solid #0284c7; outline-offset: 1px; }
     .ok-cmp-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-size: 14px; }
     .ok-cmp-name { flex: 1; min-width: 0; }
     .ok-cmp-val { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -3217,6 +3215,25 @@
     .ok-cmp-tag.up { background: #dcfce7; color: #166534; }
     .ok-cmp-tag.down { background: #fee2e2; color: #991b1b; }
     .ok-cmp-memo { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f1f5f9; color: #0f172a; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    /* 岡山県版：事前登録（記入者・巡回先・避難所一覧） */
+    .ok-btn { min-height: 44px; padding: 8px 14px; border: 1px solid #0369a1; border-radius: 9px; background: #ffffff; color: #075985; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+    .ok-btn.main { background: #0369a1; color: #ffffff; }
+    .ok-btn.sub { border-color: #94a3b8; color: #334155; }
+    .ok-btn:focus-visible, .ok-pick:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    .ok-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+    .ok-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-size: 14.5px; }
+    .ok-item-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .ok-item-main strong { display: block; }
+    .ok-item-main small { color: #475569; font-size: 12.5px; }
+    .ok-item .ok-btn { flex: none; min-width: 64px; }
+    dialog.ok-wide { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 24px); padding: 16px; }
+    dialog.ok-dialog select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; font-size: 16px; background: #fff; color: #0f172a; }
+    dialog.ok-dialog label[hidden] { display: none; }
+    #pick-list { max-height: 44dvh; overflow-y: auto; margin: 6px 0; border-top: 1px solid #cbd5e1; }
+    .ok-pick { display: block; width: 100%; padding: 10px 6px; border: 0; border-bottom: 1px solid #e2e8f0; background: #fff; color: #0f172a; font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+    .ok-pick small { display: block; color: #475569; font-size: 12.5px; }
+    .ok-pick.on { background: #e0f2fe; }
+    .ok-src { color: #475569; font-size: 12px; line-height: 1.5; }
     .ok-cmp-line { margin: 4px 0 6px; color: #e2e8f0; font-size: 12.5px; font-weight: 700; }
   </style>
 </head>
@@ -3388,8 +3405,21 @@
         <button type="button" class="ef-jump-chip" onclick="scrollToFormCard('ef-card-sec4')">(4) 清掃・介助</button>
         <button type="button" class="ef-jump-chip" onclick="scrollToFormCard('ef-card-sec5')">(5) 訴え・食事</button>
         <button type="button" class="ef-jump-chip" onclick="scrollToFormCard('ef-card-other')">その他</button>
-        <button type="button" class="ef-jump-chip" onclick="scrollToFormCard('ef-card-memo')">申し送りメモ</button>
       </nav>
+
+      <div class="ef-card" id="ef-card-plan">
+        <div class="ef-card-header">
+          <div class="ef-card-title"><span class="ef-step-pill slate">岡山県版</span><span>巡回先</span></div>
+          <span class="ef-hint" id="plan-count"></span>
+        </div>
+        <div id="plan-list"></div>
+        <div class="ok-btns" style="margin-top: 12px;">
+          <button type="button" class="ok-btn main" onclick="openPicker('plan')">巡回先を選ぶ</button>
+          <button type="button" class="ok-btn" onclick="openAuthorDialog()">記入者の登録</button>
+          <button type="button" class="ok-btn sub" id="plan-clear" onclick="clearPlan()" hidden>巡回先を全部外す</button>
+        </div>
+        <div class="ef-hint" id="plan-author"></div>
+      </div>
 
       <div class="ef-card" id="ef-card-compare" hidden>
         <div class="ef-card-header">
@@ -3406,6 +3436,7 @@
           </div>
         </div>
 
+        <div class="ok-btns"><button type="button" class="ok-btn" onclick="openPicker('fill')">避難所を一覧・近くから選ぶ</button></div>
         <div class="ef-row-2col">
           <div class="ef-field">
             <label class="ef-label" onclick="document.getElementById('ef-shelter-name').focus()">避難所等の名称</label>
@@ -3670,6 +3701,7 @@
 
         <div class="ef-divider"></div>
 
+        <div class="ok-btns" id="author-actions"></div>
         <div class="ef-row-2col">
           <div class="ef-field">
             <label class="ef-label" onclick="document.getElementById('ef-author-name').focus()">記載者 氏名</label>
@@ -4110,20 +4142,6 @@
           <div class="ef-phrases" data-phrases-for="other_issues" role="group" aria-label="定型文"></div>
           <div id="ef-other-issues" contenteditable="true" role="textbox" aria-multiline="true" aria-label="その他の問題" class="ef-textarea rich-editable ef-rich-multi" style="min-height: 84px;" data-ef-field="other_issues" data-rich="multi" data-placeholder="例：誤嚥性肺炎予防のため、保健師チームと連携し要配慮者リストを共有済み。軟菜食・とろみ調整食品の確保を要請予定。"></div>
         </div>
-      </div>
-
-      <div class="ef-card" id="ef-card-memo">
-        <div class="ef-card-header">
-          <div class="ef-card-title"><span class="ef-step-pill slate">岡山県版</span><span>次のチームへの申し送りメモ</span></div>
-        </div>
-        <div class="ef-hint" style="margin-bottom: 8px;">全国共通の用紙・PDF・CSVには出ません。申し送りファイルで次のチームへ渡ります。</div>
-        <div class="ok-notice">避難者の氏名・生年月日・連絡先など、個人が分かる内容は書かないでください。</div>
-        <label class="ef-label" for="ok-memo-next">次回までにすること</label>
-        <textarea id="ok-memo-next" class="ok-memo" rows="3" data-okayama-memo="next_tasks" placeholder="例：義歯洗浄剤30個を届ける"></textarea>
-        <label class="ef-label" for="ok-memo-visit">次の訪問予定</label>
-        <input type="text" id="ok-memo-visit" class="ok-memo" data-okayama-memo="next_visit" placeholder="例：12月28日 午前" autocomplete="off">
-        <label class="ef-label" for="ok-memo-ref">つないだ先・依頼したこと</label>
-        <textarea id="ok-memo-ref" class="ok-memo" rows="3" data-okayama-memo="referred_to" placeholder="例：保健師チームへ、食事に困っている方2名の対応を依頼"></textarea>
       </div>
 
       <div class="ef-sticky-actions" role="region" aria-label="フォーム下部ショートカット">
@@ -4797,7 +4815,7 @@
         <div class="help-list">
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag emerald">岡山県版</span> 追加機能</div>
-            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。同じ避難所の前回のシートがあると、入力画面の上に「前回との比較」が出ます。一番下の「申し送りメモ」は用紙やCSVには出ず、申し送りファイルで引き継がれます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。申し送りファイルはパスワードで暗号化されます。CSV・PDF・JSON保存は暗号化されません。活動が終わったら「シート管理」の一番下から、端末内のデータを一括で消去できます。</div>
+            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。同じ避難所の前回のシートがあると、入力画面の上に「前回との比較」が出ます。「巡回先を選ぶ」で回る避難所を先に登録し、「開始」を押すと、名前・市町村・日時・記入者が入ります。記入者は「記載者」の欄で登録できます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。申し送りファイルはパスワードで暗号化されます。CSV・PDF・JSON保存は暗号化されません。活動が終わったら「シート管理」の一番下から、端末内のデータを一括で消去できます。</div>
           </div>
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag sky">📝 フォーム入力</span> ⇔ <span class="help-tag">📄 印刷プレビュー</span></div>
@@ -4921,9 +4939,40 @@
     </div>
   </aside>
 
+  <dialog id="pick-dialog" class="ok-dialog ok-wide" aria-labelledby="pick-title">
+    <h2 id="pick-title"></h2>
+    <button type="button" class="ok-btn main" id="pick-near" onclick="pickNearby()">📍 近くの避難所を表示</button>
+    <label>市町村<select id="pick-muni" onchange="pickFilterChanged()"></select></label>
+    <label>名前・住所の一部<input type="text" id="pick-word" autocomplete="off" oninput="pickFilterChanged()"></label>
+    <div id="pick-msg" class="ok-src" role="status"></div>
+    <div id="pick-list"></div>
+    <details id="pick-manual"><summary>一覧にない避難所を手で入力</summary>
+      <label>避難所の名前<input type="text" id="pick-new-name" autocomplete="off"></label>
+      <label>市町村名<input type="text" id="pick-new-muni" autocomplete="off"></label>
+      <div class="ok-err" id="pick-err" role="alert"></div>
+      <button type="button" class="ok-btn" onclick="pickManual()">この避難所を使う</button>
+    </details>
+    <p class="ok-src" id="pick-src"></p>
+    <div class="ok-row"><button type="button" onclick="document.getElementById('pick-dialog').close()">閉じる</button></div>
+  </dialog>
+  <dialog id="author-dialog" class="ok-dialog ok-wide" aria-labelledby="author-title">
+    <h2 id="author-title">記入者の登録</h2>
+    <p class="ok-src">このスマホの中だけに保存します。申し送りファイルには入りません。共用の端末では、使い終わったら削除してください。</p>
+    <div id="author-list"></div>
+    <form id="author-form" autocomplete="off" onsubmit="saveAuthorForm(event)">
+      <h2 id="author-form-title" style="margin-top: 14px;"></h2>
+      <label>氏名<input type="text" id="au-name"></label>
+      <label>所属<input type="text" id="au-org" placeholder="例：岡山県歯科医師会 JDAT"></label>
+      <label>職種<select id="au-role" onchange="document.getElementById('au-other-row').hidden = this.value !== '3'"><option value="">選んでください</option><option value="1">歯科医師</option><option value="2">歯科衛生士</option><option value="3">その他</option></select></label>
+      <label id="au-other-row" hidden>その他の職種名<input type="text" id="au-other"></label>
+      <label>連絡先<input type="text" id="au-contact" placeholder="例：携帯電話の番号"></label>
+      <div class="ok-err" id="au-err" role="alert"></div>
+      <div class="ok-row"><button type="button" onclick="document.getElementById('author-dialog').close()">閉じる</button><button type="submit" class="main">登録する</button></div>
+    </form>
+  </dialog>
   <dialog id="wipe-dialog" class="ok-dialog" aria-labelledby="wipe-title">
     <h2 id="wipe-title">このツールのデータをすべて消去</h2>
-    <p>入力中の内容と、保存済みの全避難所のシートを、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
+    <p>入力中の内容、保存済みの全避難所のシート、登録した記入者と巡回先を、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
     <p>ダウンロード済みのCSV・PDF・申し送りファイルは消えません。端末の「ファイル」や「ダウンロード」から別に削除してください。</p>
     <label><input type="checkbox" id="wipe-check" onchange="document.getElementById('wipe-run').disabled = !this.checked">必要なデータを本部が受け取ったことを確認しました</label>
     <div class="ok-row">
@@ -4949,6 +4998,7 @@
   <!-- 軽量トースト通知 -->
   <div id="toast-notice" role="status" aria-live="polite"></div>
 
+  <script src="hinanjo.js"></script>
   <script>
     const BASE_WIDTH = 794;
     const BASE_HEIGHT = 1123;
@@ -6683,30 +6733,6 @@
     /* =========================================================
        シート状態の収集・保存・復元（fieldsプレーン互換 ＋ richFields装飾保持）
        ========================================================= */
-    /* 岡山県版：申し送りメモ（用紙とCSVには含めない） */
-    const OKAYAMA_MEMO_LABELS = { next_tasks: '次回までにすること', next_visit: '次の訪問予定', referred_to: 'つないだ先・依頼したこと' };
-
-    function readOkayamaMemo() {
-      const memo = {};
-      document.querySelectorAll('[data-okayama-memo]').forEach(el => {
-        if (el.value.trim() !== '') memo[el.dataset.okayamaMemo] = el.value;
-      });
-      return memo;
-    }
-
-    function writeOkayamaMemo(memo) {
-      document.querySelectorAll('[data-okayama-memo]').forEach(el => {
-        const v = memo && memo[el.dataset.okayamaMemo];
-        el.value = typeof v === 'string' ? v : '';
-      });
-    }
-
-    function memoLines(memo) {
-      return Object.entries(OKAYAMA_MEMO_LABELS)
-        .filter(([k]) => memo && typeof memo[k] === 'string' && memo[k].trim() !== '')
-        .map(([k, label]) => `${label}: ${memo[k].trim()}`);
-    }
-
     /* 岡山県版：前回との比較（同じ市町村・同じ避難所名で、評価日時がより前の最新シート） */
     const toHalfInt = v => {
       const n = parseHalfPositiveInt(v);
@@ -6782,9 +6808,8 @@
         const diff = isNaN(a) || isNaN(b) ? '－' : (b > a ? `＋${b - a}人` : b < a ? `－${a - b}人` : '変化なし');
         rows.push(`<div class="ok-cmp-row"><span class="ok-cmp-name">${label}</span><span class="ok-cmp-val">${escapeHtml(pf[k] || '未')} → ${escapeHtml(cf[k] || '未')}</span><span class="ok-cmp-tag">${diff}</span></div>`);
       });
-      const memo = memoLines(prev.state.okayamaMemo);
       body.innerHTML = `<div class="ef-hint">前回の評価：${escapeHtml(pf.eval_year)}年${escapeHtml(pf.eval_month)}月${escapeHtml(pf.eval_day)}日${pf.author_org ? `（${escapeHtml(pf.author_org)}）` : ''}</div>${rows.join('')}`
-        + (memo.length ? `<div class="ok-cmp-memo"><strong>前回の申し送りメモ</strong>\n${escapeHtml(memo.join('\n'))}</div>` : '');
+        + (pf.other_issues ? `<div class="ok-cmp-memo"><strong>前回の「その他の問題」</strong>\n${escapeHtml(pf.other_issues)}</div>` : '');
     }
 
     function compareLineForSheet(item) {
@@ -6795,6 +6820,305 @@
       const n = t => texts.filter(x => x === t).length;
       const pf = prev.state.fields || {};
       return `<div class="ok-cmp-line">前回（${escapeHtml(pf.eval_month)}/${escapeHtml(pf.eval_day)}）比：改善${n('改善')}・悪化${n('悪化')}・変化なし${n('変化なし')}</div>`;
+    }
+
+    /* 岡山県版：事前登録（記入者・巡回先）。この端末の localStorage だけに保存する */
+    const AUTHORS_KEY = 'okayama_saishi_2_1_authors_v1';
+    const PLAN_KEY = 'okayama_saishi_2_1_plan_v1';
+    let pickMode = 'fill';      // 'fill'＝今のシートに入れる / 'plan'＝巡回先に足す
+    let pickPos = null;         // 現在地。保存も送信もしない
+    let pickShown = [];
+    let editingAuthorId = null;
+    let planDeleteId = null;
+    let authorDeleteId = null;
+
+    function okRead(key, empty) {
+      try {
+        const v = JSON.parse(localStorage.getItem(key) || 'null');
+        return v && typeof v === 'object' ? v : empty;
+      } catch (e) { return empty; }
+    }
+
+    function okWrite(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+      catch (e) { showToast('この端末に保存できませんでした', true); return false; }
+    }
+
+    function okId() { return `ok_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`; }
+    function okNorm(v) { return String(v || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase(); }
+
+    function readAuthors() {
+      const d = okRead(AUTHORS_KEY, {});
+      const list = Array.isArray(d.list) ? d.list : [];
+      return { list, current: list.some(a => a.id === d.current) ? d.current : (list[0] ? list[0].id : null) };
+    }
+
+    function readPlan() {
+      const d = okRead(PLAN_KEY, []);
+      return Array.isArray(d) ? d : [];
+    }
+
+    function okSetFields(values) {
+      Object.entries(values).forEach(([k, v]) => {
+        const el = document.querySelector(`[data-field="${k}"]`);
+        if (el) setFieldContent(el, v, '');
+      });
+      fitAllFields();
+      saveSheetState();
+      syncSheetToEasyForm(true);
+      refreshSummary(false);
+    }
+
+    function fillAuthor(quiet) {
+      const { list, current } = readAuthors();
+      const a = list.find(x => x.id === current);
+      if (!a) {
+        if (!quiet) openAuthorDialog();
+        return;
+      }
+      document.querySelectorAll('[data-group="author_role"]').forEach(el => el.classList.toggle('selected', el.dataset.val === a.role));
+      okSetFields({ author_name: a.name, author_org: a.org, author_role_other: a.role === '3' ? a.other : '', author_contact: a.contact });
+      if (!quiet) showToast(`記入者「${a.name}」を入れました`);
+    }
+
+    function selectAuthor(id) {
+      const d = readAuthors();
+      d.current = id;
+      if (okWrite(AUTHORS_KEY, d)) renderAuthors();
+    }
+
+    function openAuthorDialog() {
+      editAuthor(null);
+      renderAuthors();
+      document.getElementById('author-dialog').showModal();
+    }
+
+    function editAuthor(id) {
+      const a = readAuthors().list.find(x => x.id === id) || {};
+      editingAuthorId = a.id || null;
+      authorDeleteId = null;
+      [['au-name', 'name'], ['au-org', 'org'], ['au-role', 'role'], ['au-other', 'other'], ['au-contact', 'contact']].forEach(([el, k]) => { document.getElementById(el).value = a[k] || ''; });
+      document.getElementById('au-other-row').hidden = a.role !== '3';
+      document.getElementById('au-err').textContent = '';
+      document.getElementById('author-form-title').textContent = editingAuthorId ? '登録内容を直す' : '新しく登録する';
+    }
+
+    function saveAuthorForm(ev) {
+      ev.preventDefault();
+      const v = id => document.getElementById(id).value.trim();
+      const a = { id: editingAuthorId || okId(), name: v('au-name'), org: v('au-org'), role: v('au-role'), other: v('au-role') === '3' ? v('au-other') : '', contact: v('au-contact') };
+      if (!a.name) { document.getElementById('au-err').textContent = '氏名を入力してください'; return; }
+      const d = readAuthors();
+      const i = d.list.findIndex(x => x.id === a.id);
+      if (i === -1) d.list.push(a); else d.list[i] = a;
+      d.current = a.id;
+      if (!okWrite(AUTHORS_KEY, d)) return;
+      document.getElementById('author-dialog').close();
+      renderAuthors();
+      showToast(`「${a.name}」を登録しました`);
+    }
+
+    function deleteAuthor(id) {
+      if (authorDeleteId !== id) { authorDeleteId = id; renderAuthors(); return; }
+      const d = readAuthors();
+      d.list = d.list.filter(a => a.id !== id);
+      authorDeleteId = null;
+      if (editingAuthorId === id) editAuthor(null);
+      if (okWrite(AUTHORS_KEY, d)) renderAuthors();
+    }
+
+    function renderAuthors() {
+      const { list, current } = readAuthors();
+      const cur = list.find(a => a.id === current);
+      document.getElementById('author-actions').innerHTML = cur
+        ? `${list.length > 1 ? `<label class="ef-label" style="width: 100%;">記入する人<select class="ef-input" aria-label="記入する人" onchange="selectAuthor(this.value)">${list.map(a => `<option value="${escapeHtml(a.id)}"${a.id === current ? ' selected' : ''}>${escapeHtml(a.name)}</option>`).join('')}</select></label>` : ''}
+           <button type="button" class="ok-btn main" onclick="fillAuthor()">登録した記入者を入れる（${escapeHtml(cur.name)}）</button>
+           <button type="button" class="ok-btn sub" onclick="openAuthorDialog()">登録・変更</button>`
+        : '<button type="button" class="ok-btn main" onclick="openAuthorDialog()">記入者を登録する</button>';
+      document.getElementById('plan-author').textContent = cur ? `記入者：${cur.name}` : '記入者：未登録';
+      document.getElementById('author-list').innerHTML = list.map(a => `<div class="ok-item"><div class="ok-item-main"><strong>${escapeHtml(a.name)}</strong><small>${escapeHtml(a.org)}</small></div>
+        <button type="button" class="ok-btn sub" onclick="editAuthor('${escapeHtml(a.id)}')">直す</button>
+        <button type="button" class="ok-btn sub" onclick="deleteAuthor('${escapeHtml(a.id)}')">${authorDeleteId === a.id ? '本当に削除' : '削除'}</button></div>`).join('');
+    }
+
+    /* 巡回先：開始後に作られた同じ避難所のシートがあれば「記入中」とみなす */
+    function planSheet(item) {
+      const key = sheetPlaceKey({ fields: { shelter_name: item.name, municipality: item.muni } });
+      return savedSheets.find(s => s.id === item.sheetId)
+        || savedSheets.filter(s => sheetPlaceKey(s.state) === key && s.createdAt >= item.addedAt).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0] || null;
+    }
+
+    function renderPlan() {
+      const box = document.getElementById('plan-list');
+      if (!box) return;
+      const plan = readPlan();
+      const sheets = plan.map(planSheet);
+      const left = sheets.filter(s => !s).length;
+      document.getElementById('plan-count').textContent = plan.length ? `全${plan.length}か所・まだ${left}か所` : '';
+      document.getElementById('plan-clear').hidden = plan.length === 0;
+      box.innerHTML = plan.length ? plan.map((it, i) => {
+        const s = sheets[i];
+        const g = (s && s.state && s.state.groups) || {};
+        const n = COMPARE_EVALS.filter(([k]) => g[k]).length;
+        const id = escapeHtml(it.id);
+        const del = planDeleteId === it.id;
+        return `<div class="ok-item"><div class="ok-item-main"><strong>${escapeHtml(it.name)}</strong><small>${escapeHtml(it.muni)}　${s ? `記入あり（評価 ${n}/5）` : 'まだ'}</small></div>
+          <button type="button" class="ok-btn sub" aria-label="${escapeHtml(it.name)}を巡回先から外す" onclick="removePlan('${id}')">${del ? '本当に外す' : '外す'}</button>
+          <button type="button" class="ok-btn ${s ? '' : 'main'}" onclick="startPlan('${id}')">${s ? '開く' : '開始'}</button></div>`;
+      }).join('') : '<div class="ef-hint">回る予定の避難所を先に選んでおくと、現地では「開始」を押すだけで、名前・市町村・日時・記入者が入ります。</div>';
+    }
+
+    function removePlan(id) {
+      if (planDeleteId !== id) { planDeleteId = id; renderPlan(); return; }
+      planDeleteId = null;
+      if (okWrite(PLAN_KEY, readPlan().filter(x => x.id !== id))) renderPlan();
+    }
+
+    function clearPlan() {
+      const b = document.getElementById('plan-clear');
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '本当に全部外す（シートは残ります）'; return; }
+      b.dataset.sure = ''; b.textContent = '巡回先を全部外す';
+      if (okWrite(PLAN_KEY, [])) renderPlan();
+    }
+
+    function addPlan(name, muni) {
+      const plan = readPlan();
+      const key = okNorm(muni) + '|' + okNorm(name);
+      if (plan.some(x => okNorm(x.muni) + '|' + okNorm(x.name) === key)) return false;
+      plan.push({ id: okId(), name, muni, addedAt: new Date().toISOString() });
+      if (!okWrite(PLAN_KEY, plan)) return false;
+      renderPlan();
+      return true;
+    }
+
+    function startPlan(id) {
+      const plan = readPlan();
+      const it = plan.find(x => x.id === id);
+      if (!it) return;
+      const s = planSheet(it);
+      if (s) { switchToSheet(s.id); scrollToFormCard('ef-card-basic1'); return; }
+      if (!keepCurrentSheet()) return;
+      const fields = { shelter_name: it.name, municipality: it.muni };
+      // 以前のシートがあれば、変わりにくい避難所の連絡先だけ引き継ぐ
+      const key = sheetPlaceKey({ fields });
+      const old = savedSheets.filter(x => sheetPlaceKey(x.state) === key).sort((a, b) => (sheetDateKey(b.state) || 0) - (sheetDateKey(a.state) || 0))[0];
+      if (old && old.state.fields.shelter_contact) fields.shelter_contact = old.state.fields.shelter_contact;
+      activeSheetId = null;
+      persistActiveSheetId();
+      applySheetState({ fields, richFields: {}, checks: {}, groups: {}, multis: {}, manualOverrides: {} });
+      fillCurrentDateTime();
+      fillAuthor(true);
+      if (!keepCurrentSheet()) return;
+      it.sheetId = activeSheetId;
+      okWrite(PLAN_KEY, plan);
+      renderSheetsDrawer();
+      scrollToFormCard('ef-card-basic1');
+      showToast(`「${it.name}」を始めました${readAuthors().current ? '' : '（記入者は未登録です）'}`);
+    }
+
+    /* 避難所を選ぶ画面 */
+    function openPicker(mode) {
+      const data = window.OKAYAMA_SHELTERS;
+      pickMode = mode;
+      pickPos = null;
+      document.getElementById('pick-title').textContent = mode === 'plan' ? '巡回先を選ぶ（複数選べます）' : '避難所を選ぶ';
+      const sel = document.getElementById('pick-muni');
+      if (data && sel.options.length === 0) sel.innerHTML = '<option value="">県内すべて</option>' + data.munis.map((m, i) => `<option value="${i}">${escapeHtml(m)}</option>`).join('');
+      document.getElementById('pick-word').value = '';
+      document.getElementById('pick-new-name').value = '';
+      document.getElementById('pick-new-muni').value = '';
+      document.getElementById('pick-err').textContent = '';
+      document.getElementById('pick-manual').open = !data;
+      document.getElementById('pick-src').textContent = data
+        ? `${data.date}に取得した国土地理院「指定避難所データ」を加工して作成。市町村が指定した避難所の一覧で、今開いているかどうかは分かりません。最新でない場合や載っていない避難所もあります。必ず本部や市町村に確認してください。`
+        : '避難所の一覧を読み込めませんでした。手で入力してください。';
+      renderPick();
+      document.getElementById('pick-dialog').showModal();
+    }
+
+    function pickFilterChanged() { pickPos = null; renderPick(); }
+
+    function okDistance(lat1, lon1, lat2, lon2) {
+      const r = Math.PI / 180;
+      const h = Math.sin((lat2 - lat1) * r / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin((lon2 - lon1) * r / 2) ** 2;
+      return 12742000 * Math.asin(Math.sqrt(h));
+    }
+
+    function pickNearby() {
+      const msg = document.getElementById('pick-msg');
+      if (!navigator.geolocation) { msg.textContent = 'この端末では位置情報を使えません。市町村と名前で探してください。'; return; }
+      const btn = document.getElementById('pick-near');
+      btn.disabled = true;
+      msg.textContent = '現在地を調べています…';
+      navigator.geolocation.getCurrentPosition(p => {
+        btn.disabled = false;
+        pickPos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+        document.getElementById('pick-muni').value = '';
+        document.getElementById('pick-word').value = '';
+        renderPick();
+      }, e => {
+        btn.disabled = false;
+        msg.textContent = e.code === 1
+          ? '位置情報が許可されていません。スマホの設定で許可するか、市町村と名前で探してください。'
+          : '現在地が分かりませんでした。屋外で試すか、市町村と名前で探してください。';
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    }
+
+    function renderPick() {
+      const data = window.OKAYAMA_SHELTERS;
+      const msg = document.getElementById('pick-msg');
+      const box = document.getElementById('pick-list');
+      if (!data) { box.innerHTML = ''; msg.textContent = ''; return; }
+      const muni = document.getElementById('pick-muni').value;
+      const words = document.getElementById('pick-word').value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
+      let hits;
+      if (pickPos) {
+        hits = data.rows.map(r => ({ r, d: okDistance(pickPos.lat, pickPos.lon, r[3], r[4]) })).sort((a, b) => a.d - b.d).slice(0, 20);
+        msg.textContent = hits[0].d > 30000
+          ? '近くに岡山県内の避難所がありません。市町村と名前で探してください。'
+          : `近い順に20か所（直線距離。現在地の誤差は約${Math.round(pickPos.acc)}m）`;
+      } else {
+        hits = data.rows.filter(r => (muni === '' || r[0] === Number(muni)) && words.every(w => okNorm(data.munis[r[0]] + r[1] + r[2]).includes(w))).map(r => ({ r }));
+        const all = hits.length;
+        hits = hits.slice(0, 100);
+        msg.textContent = all === 0 ? '見つかりません。下の「手で入力」を使ってください。' : all > 100 ? `${all}か所のうち100か所を表示。市町村や名前で絞ってください。` : `${all}か所`;
+      }
+      pickShown = hits.map(h => h.r);
+      const inPlan = new Set(readPlan().map(x => okNorm(x.muni) + '|' + okNorm(x.name)));
+      box.innerHTML = hits.map(({ r, d }, i) => {
+        const m = data.munis[r[0]];
+        const on = pickMode === 'plan' && inPlan.has(okNorm(m) + '|' + okNorm(r[1]));
+        const dist = d === undefined ? '' : `　約${d < 1000 ? Math.round(d / 10) * 10 + 'm' : (d / 1000).toFixed(1) + 'km'}`;
+        return `<button type="button" class="ok-pick${on ? ' on' : ''}" onclick="pickRow(${i})">${on ? '✓ ' : ''}${escapeHtml(r[1])}${dist}<small>${escapeHtml(m + r[2])}${r[5] ? '　※受け入れる方が決まっている避難所' : ''}</small></button>`;
+      }).join('');
+    }
+
+    function pickRow(i) {
+      const r = pickShown[i];
+      if (r) usePick(r[1], window.OKAYAMA_SHELTERS.munis[r[0]]);
+    }
+
+    function pickManual() {
+      const name = document.getElementById('pick-new-name').value.trim();
+      const muni = document.getElementById('pick-new-muni').value.trim();
+      if (!name || !muni) { document.getElementById('pick-err').textContent = '避難所の名前と市町村名を入力してください'; return; }
+      document.getElementById('pick-err').textContent = '';
+      usePick(name, muni);
+      document.getElementById('pick-new-name').value = '';
+    }
+
+    function usePick(name, muni) {
+      if (pickMode === 'plan') {
+        const top = document.getElementById('pick-list').scrollTop;
+        const text = addPlan(name, muni) ? `✓「${name}」を巡回先に加えました` : `「${name}」はもう巡回先に入っています`;
+        renderPick();
+        document.getElementById('pick-msg').textContent = text;
+        document.getElementById('pick-list').scrollTop = top;
+        return;
+      }
+      okSetFields({ shelter_name: name, municipality: muni });
+      document.getElementById('pick-dialog').close();
+      showToast(`「${name}」（${muni}）を入れました`);
     }
 
     function buildCurrentStatePayload() {
@@ -6833,9 +7157,6 @@
       document.querySelectorAll('[data-multi].selected').forEach(el => {
         state.multis[el.dataset.multi] = true;
       });
-
-      const memo = readOkayamaMemo();
-      if (Object.keys(memo).length > 0) state.okayamaMemo = memo;
 
       return state;
     }
@@ -6894,7 +7215,6 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const state = JSON.parse(raw);
-        writeOkayamaMemo(state.okayamaMemo);
 
         if (state.inkColor) {
           applyInkColorUI(state.inkColor);
@@ -6976,7 +7296,6 @@
     function clearAllFields() {
       hideFloatingRichBar();
       activeSheetId = null; // 保存済みシートを空で上書きしない
-      writeOkayamaMemo(null);
       manualEvalOverrides = {};
       document.querySelectorAll('[data-field]').forEach(el => {
         setFieldContent(el, '', '');
@@ -8269,6 +8588,7 @@
       const total = document.getElementById('saved-sheets-total');
       if (total) total.textContent = String(savedSheets.length);
       updateComparison();
+      renderPlan();
       const exportAllBtn = document.getElementById('btn-export-all-csv');
       if (exportAllBtn) exportAllBtn.disabled = savedSheets.length === 0;
       const exportSafeBtn = document.getElementById('btn-export-all-csv-safe');
@@ -8301,8 +8621,7 @@
       return Object.keys(s.fields).length > 0
         || Object.keys(s.checks).length > 0
         || Object.keys(s.groups).length > 0
-        || Object.keys(s.multis).length > 0
-        || !!s.okayamaMemo;
+        || Object.keys(s.multis).length > 0;
     }
 
     function renderSheetsDrawer() {
@@ -8736,7 +9055,6 @@
 
     function applySheetState(state) {
       hideFloatingRichBar();
-      writeOkayamaMemo(state && state.okayamaMemo);
       if (state && state.inkColor) {
         applyInkColorUI(state.inkColor);
       }
@@ -9188,8 +9506,7 @@
         `    Q15痛み:${g('q15') || '-'}${f('q16_num') ? `(約${f('q16_num')}人)` : ''} / Q17義歯:${g('q17') || '-'}${f('q18_num') ? `(約${f('q18_num')}人)` : ''} / Q19食事:${g('q19') || '-'}${f('q20_num') ? `(約${f('q20_num')}人)` : ''}`,
         ...(f('note_s5') ? [`    特記: ${f('note_s5').replace(/\r?\n/g, ' / ')}`] : []),
         '',
-        `■ その他の問題: ${f('other_issues') ? f('other_issues').replace(/\r?\n/g, ' / ') : '特になし'}`,
-        ...memoLines(s.okayamaMemo).map(line => `■ ${line.replace(/\r?\n/g, ' / ')}`)
+        `■ その他の問題: ${f('other_issues') ? f('other_issues').replace(/\r?\n/g, ' / ') : '特になし'}`
       ];
 
       return lines.join('\n');
@@ -9288,7 +9605,7 @@
       initInteractiveSheet();
       initEasyFormFields();
       initPhraseButtons();
-      document.querySelectorAll('[data-okayama-memo]').forEach(el => el.addEventListener('input', saveSheetState));
+      renderAuthors();
       loadSheetState();
       if (autoEvalEnabled && !manualEvalOverrides.eval_s5) {
         applyAutoEvalSection('eval_s5', false);

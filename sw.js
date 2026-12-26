@@ -1,6 +1,6 @@
 // 圏外でも起動できるように、ツール一式を端末に保存する。入力データは扱わない。
-const CACHE = 'jdat-okayama-v5';
-const FILES = ['./', 'nyuryoku/', 'soukatsu/', 'hayami/', 'tsukaikata/', 'nyuryoku/manifest.webmanifest', 'soukatsu/manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jdat-okayama-v6';
+const FILES = ['./', 'nyuryoku/', 'nyuryoku/hinanjo.js', 'soukatsu/', 'hayami/', 'tsukaikata/', 'nyuryoku/manifest.webmanifest', 'soukatsu/manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
