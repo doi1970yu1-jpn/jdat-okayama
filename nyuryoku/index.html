@@ -7267,6 +7267,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       }
       autoSaveActiveSheet();
       syncSheetToEasyForm(false);
+      if (window.okHome) okHome.edited();
     }
 
     /* 岡山県版：一覧に保存済みのシートは、編集のたびに自動で上書き保存する */
