@@ -1,7 +1,71 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>JDATツール 岡山県歯科医師会版（試験版）</title><link rel="icon" href="icon-192.png">
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.7}main{max-width:560px;margin:auto;padding:28px 18px}h1{font-size:22px;line-height:1.4}.n{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px 14px;font-weight:700}a.b{display:block;margin:14px 0;padding:16px;border-radius:12px;background:#0369a1;color:#fff;text-decoration:none;font-size:18px;font-weight:700}a.b small{display:block;font-weight:400;font-size:14px}</style></head>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.7}main{max-width:560px;margin:auto;padding:28px 18px}h1{font-size:22px;line-height:1.4}.n{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px 14px;font-weight:700}a.b{display:block;margin:14px 0;padding:16px;border-radius:12px;background:#0369a1;color:#fff;text-decoration:none;font-size:18px;font-weight:700}a.b small{display:block;font-weight:400;font-size:14px}</style><style>
+/* 文字の大きさ（小・中・大・特大。小が元の大きさ） */
+html { --okz: 1; }
+html[data-ok-size="2"] { --okz: 1.2; }
+html[data-ok-size="3"] { --okz: 1.4; }
+html[data-ok-size="4"] { --okz: 1.6; }
+.ok-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 14px; font-weight: 700; }
+.ok-size span { width: 100%; }
+.ok-size button { flex: 1; min-width: 40px; min-height: 40px; padding: 4px 6px; border: 1px solid #94a3b8; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; cursor: pointer; }
+.ok-size button[aria-pressed="true"] { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+.ok-size button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+@media screen { main:not(#workspace), .ef-stack, .drawer-body, dialog.ok-dialog { zoom: var(--okz); } }
+@media print { .ok-size { display: none; } }
+dialog.ok-dialog { width: min(420px, calc((100vw - 24px) / var(--okz))) !important; max-height: calc((100dvh - 24px) / var(--okz)); }
+dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important; }
+@media (max-width: 768px) {
+  html:not([data-ok-size="1"]) .ef-row-2col, html:not([data-ok-size="1"]) .ef-role-grid, html:not([data-ok-size="1"]) .ef-opt-grid:not(.cols-3) { grid-template-columns: minmax(0, 1fr); }
+  html:not([data-ok-size="1"]) .ef-date-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:not([data-ok-size="1"]) .mobile-quick-actions { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .mobile-quick-actions .btn-mobile-quick { font-size: 14px; min-height: 40px; letter-spacing: 0; }
+  html[data-ok-size="4"] .mobile-quick-actions .btn-mobile-quick { font-size: 16px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 5px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions .ef-act-btn { min-width: 0; padding: 7px 2px; font-size: 11.5px; white-space: normal; line-height: 1.3; }
+  html:not([data-ok-size="1"]) .ef-time-row, html:not([data-ok-size="1"]) .ef-time-inputs, html:not([data-ok-size="1"]) .ok-item { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .ef-asof-group { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+  html:not([data-ok-size="1"]) .ok-item-main { flex-basis: 100%; }
+}
+</style>
+<script>
+(function () {
+  const KEY = 'okayama_saishi_2_1_text_size_v1';
+  const root = document.documentElement;
+  let size = null;
+  try { size = localStorage.getItem(KEY); } catch (e) { /* 保存できない環境では毎回初期値 */ }
+  // 初期値：スマホは「中」、パソコンは「小」（元の大きさ）
+  if (!['1', '2', '3', '4'].includes(size)) size = window.matchMedia('(max-width: 768px)').matches ? '2' : '1';
+  root.dataset.okSize = size;
+  document.addEventListener('DOMContentLoaded', () => {
+    const host = document.querySelector('.ef-stack, main');
+    if (!host) return;
+    const box = document.createElement('div');
+    box.className = 'ok-size';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', '文字の大きさ');
+    const title = document.createElement('span');
+    title.textContent = '文字の大きさ';
+    box.append(title);
+    [['4', '特大'], ['3', '大'], ['2', '中'], ['1', '小']].forEach(([v, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.dataset.size = v;
+      b.setAttribute('aria-pressed', String(v === size));
+      b.addEventListener('click', () => {
+        root.dataset.okSize = v;
+        box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        try { localStorage.setItem(KEY, v); } catch (e) { /* 保存できなくても表示は変わる */ }
+      });
+      box.append(b);
+    });
+    host.prepend(box);
+  });
+})();
+</script>
+</head>
 <body><main><h1>JDATラピッドアセスメント<br>岡山県歯科医師会版（試験版）</h1>
 <p class="n">試験中です。架空のデータだけを入力してください。</p>
 <a class="b" href="nyuryoku/">アセスメント入力<small>避難所ごとの記入（スマホ向き）</small></a>
