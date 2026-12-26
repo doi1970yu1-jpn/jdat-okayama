@@ -3188,6 +3188,24 @@
     .ef-phrase-btn { min-height: 40px; padding: 7px 12px; border: 1px solid #7dd3fc; border-radius: 999px; background: #f0f9ff; color: #075985; font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .ef-phrase-btn.selected { background: #0369a1; border-color: #0369a1; color: #ffffff; }
     .ef-phrase-btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  
+    /* 岡山県版：個人情報対策 */
+    .ok-notice { margin: 2px 0 8px; padding: 7px 10px; border-left: 4px solid #d97706; border-radius: 4px; background: #fffbeb; color: #78350f; font-size: 12.5px; font-weight: 700; line-height: 1.5; }
+    .ok-danger { background: #991b1b !important; border-color: #f87171 !important; color: #ffffff !important; }
+    dialog.ok-dialog { width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 20px; border: 0; border-radius: 14px; background: #ffffff; color: #0f172a; font-size: 15px; line-height: 1.6; }
+    dialog.ok-dialog::backdrop { background: rgba(15, 23, 42, 0.7); }
+    dialog.ok-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+    dialog.ok-dialog p { margin: 0 0 12px; }
+    dialog.ok-dialog label { display: block; margin: 10px 0; font-weight: 700; }
+    dialog.ok-dialog input[type="password"], dialog.ok-dialog input[type="text"] { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; font-size: 16px; background: #fff; color: #0f172a; }
+    dialog.ok-dialog input[type="checkbox"] { width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; }
+    dialog.ok-dialog .ok-err { min-height: 1.6em; color: #b91c1c; font-weight: 700; }
+    dialog.ok-dialog .ok-row { display: flex; gap: 10px; }
+    dialog.ok-dialog .ok-row button { flex: 1; min-height: 46px; border: 1px solid #94a3b8; border-radius: 9px; background: #f1f5f9; color: #0f172a; font-size: 15px; font-weight: 700; cursor: pointer; }
+    dialog.ok-dialog .ok-row button.main { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+    dialog.ok-dialog .ok-row button.main.del { background: #b91c1c; border-color: #b91c1c; }
+    dialog.ok-dialog button:disabled { opacity: 0.5; cursor: default; }
+    @media print { dialog.ok-dialog { display: none !important; } }
   </style>
 </head>
 <body class="show-guides">
@@ -4044,7 +4062,7 @@
           </div>
           <div class="ef-eval-criteria-note">
             基準参考（避難者数に対する割合）：◎90％以上が問題なし ／ ○70～90％ ／ △40～70％ ／ ×40％以下 ／ －不明<br>
-            ※ 自動判定では、1項目でも「a ある」がある場合は「○」以下（3項目すべて「b ない」のときのみ「◎」）となります。
+            ※ 自動判定では、人数から計算して90％以上が問題なしなら「◎」とします。「ある」で人数が未入力の項目が残る場合は「○」以下とします（富山県版は1項目でも「ある」なら「○」以下）。
           </div>
           <div class="ef-eval-bar" role="group" aria-label="評価（セクション5）">
             <button type="button" class="ef-eval-btn" data-ef-group="eval_s5" data-ef-val="◎" aria-pressed="false">◎</button>
@@ -4648,7 +4666,7 @@
 
       <section class="drawer-section">
         <div class="drawer-sec-title">2. バックアップ・引き継ぎ（JSON）</div>
-        <div class="drawer-sec-desc">入力内容（太字・下線・部分色変更の装飾データを含む）を端末内にJSONファイルとして保存し、別端末や後日あらためて復元できます（外部通信なし）。</div>
+        <div class="drawer-sec-desc">入力内容（太字・下線・部分色変更の装飾データを含む）を端末内にJSONファイルとして保存し、別端末や後日あらためて復元できます（外部通信なし）。このファイルは暗号化されません。ほかの人に渡すときは「シート管理」の申し送りファイルを使ってください。</div>
         <div class="drawer-btn-row">
           <button type="button" class="d-btn emerald" onclick="exportJsonFile()">JSON保存（ファイル書出）</button>
           <button type="button" class="d-btn" onclick="triggerJsonImport()">JSON読込（ファイル復元）</button>
@@ -4660,7 +4678,8 @@
         <div class="drawer-sec-title">3. 集計用エクスポート（CSV）</div>
         <div class="drawer-sec-desc">基本情報・避難者内訳・Q1〜Q20・各セクション評価（◎〜－）・特記事項をExcelで文字化けせず開けるUTF-8（BOM付）CSVで出力します。</div>
         <div class="drawer-btn-row">
-          <button type="button" class="d-btn primary" onclick="exportCsvFile()">CSV出力（Excel集計用）</button>
+          <button type="button" class="d-btn primary" onclick="exportCsvFile(true)">CSV出力（氏名・連絡先なし）</button>
+          <button type="button" class="d-btn" onclick="exportCsvFile()">CSV出力（全項目）</button>
         </div>
       </section>
 
@@ -4706,15 +4725,26 @@
       <section class="drawer-section">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
           <div class="drawer-sec-title">2. 保存済み避難所シート一覧（<span id="saved-sheets-total">0</span>件）</div>
-          <button type="button" id="btn-export-all-csv" class="card-btn open-btn" style="flex: 0 0 auto;" onclick="exportAllSheetsCsv()" disabled="">全シート一括CSV出力</button>
         </div>
         <div class="drawer-btn-row">
-          <button type="button" class="d-btn emerald" onclick="exportHandoverFile()">申し送りファイルを書き出す（全避難所）</button>
+          <button type="button" id="btn-export-all-csv-safe" class="d-btn primary" onclick="exportAllSheetsCsv(true)" disabled>全シートCSV出力（氏名・連絡先なし）</button>
+          <button type="button" id="btn-export-all-csv" class="d-btn" onclick="exportAllSheetsCsv()" disabled>全シートCSV出力（全項目）</button>
+        </div>
+        <div class="current-sheet-meta">「氏名・連絡先なし」は、記載者の氏名・連絡先、避難所の連絡先、聞き取り相手の役職・氏名を空欄にします。特記事項などの文章はそのまま出るため、内容を確認してください。</div>
+        <div class="drawer-btn-row">
+          <button type="button" class="d-btn emerald" onclick="exportHandoverFile()">申し送りファイルを書き出す（全避難所・暗号化）</button>
           <button type="button" class="d-btn indigo" onclick="triggerJsonImport()">申し送りファイルを読み込む</button>
         </div>
         <div class="current-sheet-meta">前のチームの記録を残すため、同じ避難所を改めて評価するときは「再評価を作成」を使ってください。</div>
         <input type="text" id="sheets-search" class="sheets-search-input" placeholder="避難所名・市町村名で絞り込み..." oninput="renderSheetsDrawer()">
         <div id="saved-sheets-list" class="saved-sheets-list"></div>
+      </section>
+
+      <section class="drawer-section">
+        <div class="drawer-sec-title">3. 活動終了後の消去</div>
+        <div class="drawer-btn-row">
+          <button type="button" class="d-btn ok-danger" onclick="openWipeDialog()">このツールのデータをすべて消去</button>
+        </div>
       </section>
     </div>
   </aside>
@@ -4733,7 +4763,7 @@
         <div class="help-list">
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag emerald">岡山県版</span> 追加機能</div>
-            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。ファイルには連絡先などが含まれるため、取扱いにご注意ください。</div>
+            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。申し送りファイルはパスワードで暗号化されます。CSV・PDF・JSON保存は暗号化されません。活動が終わったら「シート管理」の一番下から、端末内のデータを一括で消去できます。</div>
           </div>
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag sky">📝 フォーム入力</span> ⇔ <span class="help-tag">📄 印刷プレビュー</span></div>
@@ -4856,6 +4886,31 @@
       <!-- 動的レンダリング領域 -->
     </div>
   </aside>
+
+  <dialog id="wipe-dialog" class="ok-dialog" aria-labelledby="wipe-title">
+    <h2 id="wipe-title">このツールのデータをすべて消去</h2>
+    <p>入力中の内容と、保存済みの全避難所のシートを、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
+    <p>ダウンロード済みのCSV・PDF・申し送りファイルは消えません。端末の「ファイル」や「ダウンロード」から別に削除してください。</p>
+    <label><input type="checkbox" id="wipe-check" onchange="document.getElementById('wipe-run').disabled = !this.checked">必要なデータを本部が受け取ったことを確認しました</label>
+    <div class="ok-row">
+      <button type="button" onclick="document.getElementById('wipe-dialog').close()">やめる</button>
+      <button type="button" id="wipe-run" class="main del" onclick="wipeAllData()" disabled>すべて消去</button>
+    </div>
+  </dialog>
+  <dialog id="pass-dialog" class="ok-dialog" aria-labelledby="pass-title">
+    <form id="pass-form" autocomplete="off">
+      <h2 id="pass-title"></h2>
+      <p id="pass-desc"></p>
+      <label>パスワード<input type="password" id="pass-1" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
+      <label id="pass-2-row">もう一度入力<input type="password" id="pass-2" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
+      <label><input type="checkbox" id="pass-show">パスワードを表示する</label>
+      <div id="pass-err" class="ok-err" role="alert"></div>
+      <div class="ok-row">
+        <button type="button" id="pass-cancel">やめる</button>
+        <button type="submit" id="pass-ok" class="main"></button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- 軽量トースト通知 -->
   <div id="toast-notice" role="status" aria-live="polite"></div>
@@ -6039,6 +6094,13 @@
           btn.addEventListener('click', () => togglePhrase(key, text));
           box.appendChild(btn);
         });
+      });
+      // 岡山県版：自由記述欄の注意書き
+      document.querySelectorAll('[data-phrases-for]').forEach(box => {
+        const note = document.createElement('div');
+        note.className = 'ok-notice';
+        note.textContent = '避難者の氏名・生年月日・連絡先など、個人が分かる内容は書かないでください。';
+        box.before(note);
       });
       updatePhraseButtons();
     }
@@ -8057,6 +8119,8 @@
       if (total) total.textContent = String(savedSheets.length);
       const exportAllBtn = document.getElementById('btn-export-all-csv');
       if (exportAllBtn) exportAllBtn.disabled = savedSheets.length === 0;
+      const exportSafeBtn = document.getElementById('btn-export-all-csv-safe');
+      if (exportSafeBtn) exportSafeBtn.disabled = savedSheets.length === 0;
     }
 
     function escapeHtml(str) {
@@ -8283,19 +8347,170 @@
     }
 
     /* 岡山県版：チーム交代用の申し送りファイル（全避難所を1ファイルで書き出し・読み込み） */
-    function exportHandoverFile() {
+    async function exportHandoverFile() {
       if (!keepCurrentSheet()) return;
       renderSheetsDrawer();
       if (savedSheets.length === 0) {
         showToast('書き出すシートがありません', true);
         return;
       }
+      if (!canEncrypt()) {
+        showToast('この開き方では暗号化できません。インターネット上の公開版（https）で開いてください', true);
+        return;
+      }
       const now = new Date();
       const p2 = n => String(n).padStart(2, '0');
       const stamp = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}_${p2(now.getHours())}${p2(now.getMinutes())}`;
-      const payload = { app: 'saishi_2_1_handover', formatVersion: 1, exportedAt: now.toISOString(), sheets: savedSheets };
-      downloadBlob(JSON.stringify(payload, null, 2), 'application/json;charset=utf-8', `災歯2-1_申し送り_${stamp}.json`);
-      showToast(`全${savedSheets.length}件の申し送りファイルを書き出しました`);
+      const count = savedSheets.length;
+      const plain = JSON.stringify({ app: 'saishi_2_1_handover', formatVersion: 1, exportedAt: now.toISOString(), sheets: savedSheets });
+      const file = await askPassword({
+        title: '申し送りファイルを暗号化',
+        desc: `全${count}件を暗号化して書き出します。パスワードは12文字以上にし、ファイルとは別の方法（電話など）で伝えてください。忘れると誰にも開けません。`,
+        okLabel: '暗号化して書き出す',
+        confirm: true,
+        run: async password => encryptHandover(plain, password)
+      });
+      if (!file) return;
+      downloadBlob(JSON.stringify(file), 'application/json;charset=utf-8', `災歯2-1_申し送り_暗号化_${stamp}.json`);
+      showToast(`全${count}件の申し送りファイルを暗号化して書き出しました`);
+    }
+
+    const PBKDF2_ITERATIONS = 600000;
+
+    function canEncrypt() {
+      return !!(window.crypto && window.crypto.subtle);
+    }
+
+    function bytesToBase64(bytes) {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+      return btoa(bin);
+    }
+
+    function base64ToBytes(b64) {
+      return Uint8Array.from(atob(String(b64)), c => c.charCodeAt(0));
+    }
+
+    async function deriveHandoverKey(password, salt, iterations, usage) {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, [usage]);
+    }
+
+    async function encryptHandover(plain, password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveHandoverKey(password, salt, PBKDF2_ITERATIONS, 'encrypt');
+      const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plain));
+      return {
+        app: 'saishi_2_1_handover_encrypted', formatVersion: 1, cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256',
+        iterations: PBKDF2_ITERATIONS, salt: bytesToBase64(salt), iv: bytesToBase64(iv), data: bytesToBase64(new Uint8Array(data))
+      };
+    }
+
+    async function decryptHandover(file, password) {
+      const key = await deriveHandoverKey(password, base64ToBytes(file.salt), file.iterations, 'decrypt');
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64ToBytes(file.iv) }, key, base64ToBytes(file.data));
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    async function importEncryptedHandover(file) {
+      if (!canEncrypt()) {
+        showToast('この開き方では読み込めません。インターネット上の公開版（https）で開いてください', true);
+        return;
+      }
+      if (!Number.isInteger(file.iterations) || file.iterations < 100000 || file.iterations > 5000000) {
+        showToast('申し送りファイルが壊れているか、対応していない形式です', true);
+        return;
+      }
+      const parsed = await askPassword({
+        title: '申し送りファイルを開く',
+        desc: '書き出したチームから聞いたパスワードを入力してください。',
+        okLabel: '読み込む',
+        confirm: false,
+        run: async password => {
+          try {
+            return await decryptHandover(file, password);
+          } catch (e) {
+            throw new Error('開けませんでした。パスワードが違うか、ファイルが壊れています');
+          }
+        }
+      });
+      if (!parsed) return;
+      try {
+        if (parsed.app !== 'saishi_2_1_handover' || !Array.isArray(parsed.sheets)) throw new Error('Invalid');
+        importHandover(parsed);
+      } catch (e) {
+        showToast('申し送りファイルの読み込みに失敗しました', true);
+      }
+    }
+
+    /* パスワード入力画面。run の結果を返す（やめた場合は null）。パスワードは保存しない */
+    function askPassword({ title, desc, okLabel, confirm, run }) {
+      const $ = id => document.getElementById(id);
+      const dlg = $('pass-dialog');
+      const p1 = $('pass-1'), p2 = $('pass-2'), err = $('pass-err'), okBtn = $('pass-ok'), show = $('pass-show');
+      $('pass-title').textContent = title;
+      $('pass-desc').textContent = desc;
+      okBtn.textContent = okLabel;
+      $('pass-2-row').style.display = confirm ? '' : 'none';
+      p1.value = p2.value = err.textContent = '';
+      show.checked = false;
+      p1.type = p2.type = 'password';
+      okBtn.disabled = false;
+      show.onchange = () => { p1.type = p2.type = show.checked ? 'text' : 'password'; };
+      return new Promise(resolve => {
+        let result = null;
+        let closed = false;
+        $('pass-cancel').onclick = () => dlg.close();
+        dlg.onclose = () => {
+          closed = true;
+          p1.value = p2.value = '';
+          resolve(result);
+        };
+        $('pass-form').onsubmit = async ev => {
+          ev.preventDefault();
+          if (okBtn.disabled) return;
+          const password = p1.value;
+          if (confirm && Array.from(password).length < 12) { err.textContent = 'パスワードは12文字以上にしてください'; return; }
+          if (confirm && password !== p2.value) { err.textContent = '2回の入力が一致していません'; return; }
+          if (!password) { err.textContent = 'パスワードを入力してください'; return; }
+          err.textContent = '';
+          okBtn.disabled = true;
+          okBtn.textContent = '処理中…';
+          try {
+            const value = await run(password);
+            if (closed) return;
+            result = value;
+            dlg.close();
+          } catch (e) {
+            err.textContent = (e && e.message) || '処理に失敗しました';
+          } finally {
+            okBtn.disabled = false;
+            okBtn.textContent = okLabel;
+          }
+        };
+        dlg.showModal();
+      });
+    }
+
+    /* 岡山県版：活動終了後の一括消去（このツールが端末に保存したデータだけを消す） */
+    function openWipeDialog() {
+      document.getElementById('wipe-check').checked = false;
+      document.getElementById('wipe-run').disabled = true;
+      document.getElementById('wipe-dialog').showModal();
+    }
+
+    function wipeAllData() {
+      try {
+        const keys = Object.keys(localStorage).filter(k => k.startsWith('okayama_saishi_2_1_') && k !== SAVED_SHEETS_KEY);
+        keys.forEach(k => localStorage.removeItem(k));
+        localStorage.removeItem(SAVED_SHEETS_KEY);
+      } catch (e) {
+        document.getElementById('wipe-dialog').close();
+        showToast('消去できませんでした。ブラウザの設定からサイトデータを消去してください', true);
+        return;
+      }
+      location.reload();
     }
 
     function importHandover(parsed) {
@@ -8594,6 +8809,10 @@
       reader.onload = (e) => {
         try {
           const parsed = JSON.parse(String(e.target.result || ''));
+          if (parsed && parsed.app === 'saishi_2_1_handover_encrypted') {
+            importEncryptedHandover(parsed);
+            return;
+          }
           if (parsed && parsed.app === 'saishi_2_1_handover' && Array.isArray(parsed.sheets)) {
             importHandover(parsed);
             return;
@@ -8622,6 +8841,13 @@
         return `"${s.replace(/"/g, '""')}"`;
       }
       return s;
+    }
+
+    /* 岡山県版：氏名・連絡先の欄を空にした複製を返す（列の並びは変えない） */
+    function withoutContacts(state) {
+      const fields = { ...((state && state.fields) || {}) };
+      ['author_name', 'author_contact', 'shelter_contact', 'info_manager'].forEach(k => { delete fields[k]; });
+      return { ...state, fields };
     }
 
     function buildCsvColumnsFromState(s) {
@@ -8711,21 +8937,21 @@
       ];
     }
 
-    function exportCsvFile() {
+    function exportCsvFile(noContacts = false) {
       try {
-        const columns = buildCsvColumnsFromState(collectSheetState());
+        const columns = buildCsvColumnsFromState(noContacts ? withoutContacts(collectSheetState()) : collectSheetState());
         const headerRow = columns.map(col => csvEscape(col[0])).join(',');
         const dataRow = columns.map(col => csvEscape(col[1])).join(',');
         const csvContent = '\uFEFF' + headerRow + '\r\n' + dataRow + '\r\n';
 
-        downloadBlob(csvContent, 'text/csv;charset=utf-8', buildExportFilename('csv'));
+        downloadBlob(csvContent, 'text/csv;charset=utf-8', buildExportFilename('csv').replace(/\.csv$/, noContacts ? '_氏名連絡先なし.csv' : '.csv'));
         showToast('CSVファイルを出力しました');
       } catch (e) {
         showToast('CSV出力に失敗しました', true);
       }
     }
 
-    function exportAllSheetsCsv() {
+    function exportAllSheetsCsv(noContacts = false) {
       if (savedSheets.length === 0) {
         showToast('保存済みのシートがありません', true);
         return;
@@ -8734,13 +8960,13 @@
         const firstCols = buildCsvColumnsFromState(savedSheets[0].state || {});
         const headerRow = firstCols.map(col => csvEscape(col[0])).join(',');
         const dataRows = savedSheets.map(item => {
-          const cols = buildCsvColumnsFromState(item.state || {});
+          const cols = buildCsvColumnsFromState(noContacts ? withoutContacts(item.state || {}) : (item.state || {}));
           return cols.map(col => csvEscape(col[1])).join(',');
         });
         const csvContent = '\uFEFF' + headerRow + '\r\n' + dataRows.join('\r\n') + '\r\n';
         const now = new Date();
         const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-        downloadBlob(csvContent, 'text/csv;charset=utf-8', `災歯2-1_全避難所まとめ_${yyyymmdd}.csv`);
+        downloadBlob(csvContent, 'text/csv;charset=utf-8', `災歯2-1_全避難所まとめ_${yyyymmdd}${noContacts ? '_氏名連絡先なし' : ''}.csv`);
         showToast(`全${savedSheets.length}件のシートをCSV出力しました`);
       } catch (e) {
         showToast('一括CSV出力に失敗しました', true);
@@ -8878,6 +9104,7 @@
     // 岡山県版：別タブでの変更を取り込み、古い一覧で上書きしないようにする
     window.addEventListener('storage', (e) => {
       if (e.key !== SAVED_SHEETS_KEY) return;
+      if (e.newValue === null) { location.reload(); return; } // 別タブで一括消去された
       const keepId = activeSheetId;
       loadSavedSheets();
       activeSheetId = savedSheets.some(s => s.id === keepId) ? keepId : null;

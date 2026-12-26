@@ -2494,6 +2494,24 @@
         break-inside: avoid !important;
       }
     }
+  
+    /* 岡山県版：個人情報対策 */
+    .ok-notice { margin: 2px 0 8px; padding: 7px 10px; border-left: 4px solid #d97706; border-radius: 4px; background: #fffbeb; color: #78350f; font-size: 12.5px; font-weight: 700; line-height: 1.5; }
+    .ok-danger { background: #991b1b !important; border-color: #f87171 !important; color: #ffffff !important; }
+    dialog.ok-dialog { width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 20px; border: 0; border-radius: 14px; background: #ffffff; color: #0f172a; font-size: 15px; line-height: 1.6; }
+    dialog.ok-dialog::backdrop { background: rgba(15, 23, 42, 0.7); }
+    dialog.ok-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+    dialog.ok-dialog p { margin: 0 0 12px; }
+    dialog.ok-dialog label { display: block; margin: 10px 0; font-weight: 700; }
+    dialog.ok-dialog input[type="password"], dialog.ok-dialog input[type="text"] { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; font-size: 16px; background: #fff; color: #0f172a; }
+    dialog.ok-dialog input[type="checkbox"] { width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; }
+    dialog.ok-dialog .ok-err { min-height: 1.6em; color: #b91c1c; font-weight: 700; }
+    dialog.ok-dialog .ok-row { display: flex; gap: 10px; }
+    dialog.ok-dialog .ok-row button { flex: 1; min-height: 46px; border: 1px solid #94a3b8; border-radius: 9px; background: #f1f5f9; color: #0f172a; font-size: 15px; font-weight: 700; cursor: pointer; }
+    dialog.ok-dialog .ok-row button.main { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+    dialog.ok-dialog .ok-row button.main.del { background: #b91c1c; border-color: #b91c1c; }
+    dialog.ok-dialog button:disabled { opacity: 0.5; cursor: default; }
+    @media print { dialog.ok-dialog { display: none !important; } }
   </style>
 </head>
 <body>
@@ -3164,6 +3182,14 @@
           </button>
         </div>
         <input type="file" id="summary-json-file-input" accept=".json,application/json" style="display: none;" onchange="handleImportSummaryJson(event)">
+        <div class="ok-notice">書き出したファイルは暗号化されません。取扱いにご注意ください。</div>
+      </section>
+
+      <section class="csv-sec-box">
+        <div class="csv-sec-title"><span>4. 活動終了後の消去</span></div>
+        <div class="sheet-btn-row">
+          <button type="button" class="sheet-btn ok-danger" onclick="openWipeDialog()">このツールのデータをすべて消去</button>
+        </div>
       </section>
     </div>
   </aside>
@@ -3296,6 +3322,16 @@
   <!-- 操作フィードバック用トースト通知（非印刷） -->
   <div id="toast-notice" role="status" aria-live="polite"></div>
 
+  <dialog id="wipe-dialog" class="ok-dialog" aria-labelledby="wipe-title">
+    <h2 id="wipe-title">このツールのデータをすべて消去</h2>
+    <p>取り込んだCSV、表の内容、保存済みの総括表を、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
+    <p>ダウンロード済みのCSV・PDF・申し送りファイルは消えません。端末の「ファイル」や「ダウンロード」から別に削除してください。</p>
+    <label><input type="checkbox" id="wipe-check" onchange="document.getElementById('wipe-run').disabled = !this.checked">必要なデータを本部が受け取ったことを確認しました</label>
+    <div class="ok-row">
+      <button type="button" onclick="document.getElementById('wipe-dialog').close()">やめる</button>
+      <button type="button" id="wipe-run" class="main del" onclick="wipeAllData()" disabled>すべて消去</button>
+    </div>
+  </dialog>
   <script>
     /* A4横（297mm × 210mm @96dpi = 1123px × 794px）基準サイズ */
     const SHEET_BASE_W = 1123;
@@ -4243,6 +4279,26 @@
       } catch (e) {
         showToast('JSONファイルの書き出しに失敗しました', true);
       }
+    }
+
+    /* 岡山県版：活動終了後の一括消去（このツールが端末に保存したデータだけを消す） */
+    function openWipeDialog() {
+      document.getElementById('wipe-check').checked = false;
+      document.getElementById('wipe-run').disabled = true;
+      document.getElementById('wipe-dialog').showModal();
+    }
+
+    function wipeAllData() {
+      try {
+        const keys = Object.keys(localStorage).filter(k => k.startsWith('okayama_saishi_2_2_2_3_') && k !== SAVED_SHEETS_KEY);
+        keys.forEach(k => localStorage.removeItem(k));
+        localStorage.removeItem(SAVED_SHEETS_KEY);
+      } catch (e) {
+        document.getElementById('wipe-dialog').close();
+        showToast('消去できませんでした。ブラウザの設定からサイトデータを消去してください', true);
+        return;
+      }
+      location.reload();
     }
 
     function triggerImportSummaryJson() {
