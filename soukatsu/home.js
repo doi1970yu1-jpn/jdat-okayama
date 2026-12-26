@@ -3,7 +3,14 @@
    元のボタンは「くわしい操作」からそのまま使える */
 (function () {
   const STATE_KEY = 'okayama_saishi_2_2_2_3_home_v1'; // 「データをすべて消去」で一緒に消える名前にしている
+  const SIZE_KEY = 'okayama_saishi_2_2_2_3_text_size_v1';
   const CSS = `
+    .ok-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 14px; font-weight: 700; }
+    .ok-size span { width: 100%; }
+    .ok-size button { flex: 1; min-width: 40px; min-height: 40px; padding: 4px 6px; border: 1px solid #94a3b8; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; cursor: pointer; }
+    .ok-size button[aria-pressed="true"] { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+    .ok-size button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    #ok-home .ok-size { margin-top: 20px; }
     #stats-drawer[data-view="stats"] section:nth-of-type(4), #stats-drawer[data-view="report"] section:not(:nth-of-type(4)) { display: none; }
     #stats-drawer:not([data-view]) .hm-foot { display: none; }
     #ok-edit-tip { display: none; color: #ffffff; font-size: 14px; line-height: 1.5; }
@@ -61,7 +68,13 @@
     ['toolbar', 'workspace'].forEach(id => { document.getElementById(id).inert = on; });
   }
 
+  /* 見かた：かんたん（1つずつ案内。kantan.js）か、元と同じ画面か。初めは「かんたん」 */
+  const isEasy = () => readState().mode !== 'normal';
+  const openEasy = key => { okSum.start(key); show('easy'); };
+
   function show(name) {
+    okSum.leave();
+    clearTimeout(timer);
     screen = name;
     setBehind(true);
     document.body.classList.remove('ok-edit');
@@ -70,10 +83,13 @@
     home.scrollTop = 0;
     const title = body.querySelector('h1');
     if (title) title.focus({ preventScroll: true });
+    const now = body.querySelector('.hm-flow .hm-next');
+    if (now) now.scrollIntoView({ block: 'nearest' });
   }
 
   /* 最初の画面を閉じて、元の画面（表とボタン）を出す */
   function hide(edit) {
+    okSum.leave();
     closeEvalPicker();
     setCsvImportMode('append');
     document.body.classList.toggle('ok-edit', !!edit);
@@ -115,7 +131,15 @@
     return box;
   }
 
+  /* 練習中は、本物の記録と混ざらないよう、続けるか終わるかだけを出す */
+  function renderPractice() {
+    const box = el('div', '', 'hm-next');
+    box.append(el('b', '練習の途中です'), button('練習を続ける', () => show('easy'), 'hm-main'), button('練習を終わる', () => okSum.endPractice(), 'hm-plain'));
+    body.replaceChildren(heading('総括表の練習'), el('p', '練習の記録は架空です。終わると、練習を始める前の内容に戻ります。'), box, sizeBox);
+  }
+
   function renderMenu() {
+    if (okSum.isPractice()) { renderPractice(); return; }
     const st = computeSummaryStats();
     const has = st.rowCount > 0;
     const saved = readState();
@@ -127,13 +151,52 @@
     if (has && isCsvFilterActive()) state.append(filterBox());
     if (st.unsureRows.length) state.append(el('div', `どちらが新しいか決めにくい評価が${st.unsureRows.length}か所あります。集計の黄色い注意を見てください。`, 'hm-warn'));
 
+    /* [手順の番号, すること, ボタン, 押したとき, 小さいボタン, 押したとき]。元と同じ画面では「確かめる」がない */
+    const easy = isEasy();
+    const names = easy ? ['記録を取り込む', '中身を確かめる', '集計を見る', '本部に報告する', '用紙を出す・名前を付けて残す'] : ['記録を取り込む', '集計を見る', '本部に報告する'];
     let step;
-    if (!has) step = ['集まった記録を取り込む', '記録を取り込む', () => show('import')];
-    else if (saved.reported === sig) step = ['報告は済んでいます。新しい記録が届いたら、追加してください', '記録を追加する', () => show('import')];
-    else if (saved.seen === sig) step = ['本部に報告する', '報告文を見る', () => openStats('report')];
-    else step = ['人数と、困っている避難所を見る', '集計を見る', () => openStats('stats')];
-    const next = el('div', '', 'hm-next');
-    next.append(el('span', '次にすること'), el('b', step[0]), button(step[1], step[2], 'hm-main'));
+    if (!has) step = [0, '各班から届いたファイルを選びます', '記録を取り込む', () => (easy ? openEasy('import') : show('import'))];
+    else if (saved.reported === sig) step = [names.length, '報告は済んでいます。新しい記録が届いたら、追加してください', '記録を追加する', () => (easy ? openEasy('import') : show('import')), easy && '用紙を出す・名前を付けて残す', () => openEasy('paper')];
+    else if (saved.seen === sig) step = [easy ? 3 : 2, '報告文を確かめて、本部に渡します', '報告文を見る', () => (easy ? openEasy('report') : openStats('report'))];
+    else if (easy && saved.checked !== sig) step = [1, '避難所がそろっているか、書きもれがないかを見ます', '確かめる', () => openEasy('list'), '記録を追加する', () => openEasy('import')];
+    else step = [easy ? 2 : 1, '人数と、困っている避難所を見ます', '集計を見る', () => (easy ? openEasy('people') : openStats('stats'))];
+    const at = step[0];
+    const finished = at === names.length;
+    const fill = box => {
+      box.append(button(step[2], step[3], 'hm-main'));
+      if (step[4]) box.append(button(step[4], step[5], 'hm-plain'));
+    };
+    const parts = [el('p', 'こちらは富山県歯科医師会様のプロトタイプを元にしています', 'hm-by'), state];
+    if (finished) {
+      const next = el('div', '', 'hm-next hm-finish');
+      next.append(el('b', '✓ 報告まで終わりました'), el('p', step[1]));
+      fill(next);
+      parts.push(next);
+    }
+    const flow = el('ol', '', 'hm-flow');
+    names.forEach((name, i) => {
+      const optional = i === 4; // 用紙や保存は、いるときだけ
+      const done = i < at && !optional;
+      const li = el('li', '', i === at ? 'hm-next' : done ? 'done' : '');
+      const no = el('span', done ? '✓' : String(i + 1), `hm-no${done ? ' done' : i === at ? ' now' : ''}`);
+      no.setAttribute('aria-hidden', 'true');
+      li.append(no);
+      if (i === at) { li.setAttribute('aria-current', 'step'); li.append(el('span', '次にすること')); }
+      li.append(el('b', name));
+      if (optional) li.append(el('small', '必要なときだけ'));
+      if (i === at) { li.append(el('div', step[1], 'hm-todo')); fill(li); }
+      flow.append(li);
+    });
+
+    const mode = el('div', '', 'ez-mode');
+    mode.setAttribute('role', 'group');
+    mode.setAttribute('aria-label', '見かた');
+    [[true, 'かんたん', '1つずつ案内が出る'], [false, '元と同じ画面', '集計を1画面で見る']].forEach(([v, title, sub]) => {
+      const b = button(title, () => { writeState({ mode: v ? 'easy' : 'normal' }); render(); });
+      b.append(el('small', sub));
+      b.setAttribute('aria-pressed', String(easy === v));
+      mode.append(b);
+    });
 
     const grid = el('div', '', 'hm-grid');
     const card = (title, sub, onClick, needsData) => {
@@ -142,16 +205,17 @@
       c.disabled = !!needsData && !has;
       grid.append(c);
     };
-    if (has) card('記録を追加する', '各班のCSVを取り込む', () => show('import'));
-    card('集計を見る', '人数と、困っている避難所', () => openStats('stats'), true);
-    card('本部に報告する', '報告文をコピー・保存', () => openStats('report'), true);
+    if (has) card('記録を追加する', '各班のCSVを取り込む', () => (easy ? openEasy('import') : show('import')));
+    card('集計を見る', '人数と、困っている避難所', () => (easy ? openEasy('people') : openStats('stats')), true);
+    card('本部に報告する', '報告文をコピー・保存', () => (easy ? openEasy('report') : openStats('report')), true);
     card('印刷・PDF・Excel', '総括表2-2、2-3', () => show('print'), true);
     if (importedCsvRecords.length) card('D24Hに写す', '見ながら入力する', () => openD24h());
     card('保存する・開く', '名前を付けて残す', () => show('save'));
     card('表を直す', '手で書き足す・直す', () => hide(true));
+    card('練習する', '架空の記録で試す', () => okSum.startPractice());
 
-    const title = heading('ほかにしたいこと');
-    body.replaceChildren(el('p', 'こちらは富山県歯科医師会様のプロトタイプを元にしています', 'hm-by'), state, next, title, grid, button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'));
+    body.replaceChildren(...parts, heading(finished ? '終わった手順' : '報告までの流れ'), flow, el('h2', '見かたを選ぶ'), mode, el('h2', 'ほかにしたいこと'), grid,
+      button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'), sizeBox);
   }
 
   function renderImport() {
@@ -253,6 +317,7 @@
     if (screen === 'import') renderImport();
     else if (screen === 'print') renderPrint();
     else if (screen === 'save') renderSave();
+    else if (screen === 'easy') okSum.render();
     else renderMenu();
   }
 
@@ -280,18 +345,50 @@
       const d = new Date();
       writeState({ importedAt: `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` });
       setCsvImportMode('append');
+      if (!home.hidden && screen === 'easy') okSum.render();
     },
+    applied() { okSum.applyFixes(); }, // 取り込んだ記録から表を作り直した
     opened() { // ファイルから開いた
       writeState({ importedAt: '' });
       if (!home.hidden) show('menu');
     },
     changed() { // 表か取り込んだ記録が変わった。名前を書いている途中の「保存」画面は描き直さない
-      if (home.hidden || screen === 'save') return;
+      if (home.hidden || screen === 'save' || screen === 'easy') return;
       clearTimeout(timer);
       timer = setTimeout(render, 60);
     }
   };
 
+  /* 文字の大きさ（最初の画面と「かんたん」）。スマホは「中」から */
+  const SIZES = [['1.6', '特大'], ['1.4', '大'], ['1.2', '中'], ['1', '小']];
+  const sizeBox = el('div', '', 'ok-size');
+  sizeBox.setAttribute('role', 'group');
+  sizeBox.setAttribute('aria-label', '文字の大きさ');
+  sizeBox.append(el('span', '文字の大きさ'));
+  let size = null;
+  try { size = localStorage.getItem(SIZE_KEY); } catch (e) { /* 保存できない環境では毎回初期値 */ }
+  if (!SIZES.some(([v]) => v === size)) size = window.matchMedia('(max-width: 768px)').matches ? '1.2' : '1';
+  const setSize = v => {
+    home.style.setProperty('--okz', v);
+    sizeBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === v)));
+  };
+  SIZES.forEach(([v, t]) => {
+    const b = button(t, () => { setSize(v); try { localStorage.setItem(SIZE_KEY, v); } catch (e) { /* 表示は変わる */ } });
+    b.dataset.size = v;
+    sizeBox.append(b);
+  });
+  setSize(size);
+
+  okSum.attach({
+    body, show, readState, writeState, signature, filterBox, chooseCsv, printSheet, sizeBox,
+    editTable: () => hide(true),
+    normal(page) { // 元と同じ画面に切り替えて、同じ内容の所を開く
+      writeState({ mode: 'normal' });
+      show(page === 'import' || page === 'save' ? page : page === 'paper' ? 'print' : 'menu');
+      if (['people', 'items', 'priority'].includes(page)) openStats('stats');
+      if (page === 'report') openStats('report');
+    }
+  });
   document.head.append(el('style', CSS));
   document.body.append(home);
   document.getElementById('stats-drawer').append(foot);

@@ -5965,6 +5965,7 @@
 
       applySummaryState(nextState);
       saveSummaryState();
+      if (window.okHome) okHome.applied(); // 岡山県版：「かんたん」で直した人数を入れ直す
 
       if (notifyToast) {
         if (isCsvFilterActive()) {
@@ -7809,6 +7810,7 @@
   </script>
 <script src="../handover.js"></script>
 <script src="../d24h.js"></script>
+<script src="kantan.js"></script>
 <script src="home.js"></script>
 <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

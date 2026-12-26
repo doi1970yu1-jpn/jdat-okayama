@@ -38,35 +38,6 @@
     #ok-back { flex-shrink: 0; }
     #ok-edit-tip, #ok-done { display: none; }
     body.ok-edit #ok-edit-tip { display: block; margin-bottom: 10px; color: #ffffff; font-size: 14px; line-height: 1.5; }
-    /* 手順（縦の流れ） */
-    #ok-home .hm-flow { margin: 0; padding: 0; list-style: none; }
-    #ok-home .hm-flow li { position: relative; margin: 0 0 30px; padding: 9px 12px 9px 54px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; }
-    #ok-home .hm-flow li:last-child { margin-bottom: 0; }
-    #ok-home .hm-flow li:not(:last-child)::after { content: '▼'; position: absolute; left: 18px; bottom: -29px; color: #0369a1; font-size: 18px; line-height: 26px; }
-    #ok-home .hm-flow .hm-no { position: absolute; left: 12px; top: 10px; }
-    #ok-home .hm-no { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #64748b; border-radius: 50%; background: #ffffff; color: #334155; font-size: 16px; font-weight: 700; line-height: 1; }
-    #ok-home .hm-flow b { display: block; font-size: 17px; line-height: 1.5; }
-    #ok-home .hm-flow small { display: block; color: #334155; font-size: 14px; line-height: 1.5; }
-    #ok-home .hm-flow .done { background: #f0fdf4; border-color: #15803d; }
-    .hm-no.done, #ok-home .hm-no.done { border-color: #15803d; background: #15803d; color: #ffffff; }
-    .hm-no.now, #ok-home .hm-no.now { border-color: #0369a1; background: #0369a1; color: #ffffff; }
-    #ok-home .hm-flow .hm-next { padding: 12px 12px 14px; border: 3px solid #0369a1; background: #eff6ff; }
-    #ok-home .hm-flow .hm-next > b, #ok-home .hm-flow .hm-next > small, #ok-home .hm-flow .hm-next > span:not(.hm-no) { margin-left: 42px; }
-    #ok-home .hm-flow .hm-next b { margin-bottom: 0; font-size: 18px; }
-    #ok-home .hm-flow .hm-next span:not(.hm-no) { display: block; }
-    #ok-home .hm-flow .hm-todo { margin: 10px 0; font-size: 17px; font-weight: 700; }
-    /* 済んだ手順は小さくして、今の手順がすぐ見えるようにする */
-    #ok-home .hm-flow .done:not(.hm-no) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-bottom: 22px; padding: 4px 10px 4px 46px; }
-    #ok-home .hm-flow .done:not(.hm-no):not(:last-child)::after { left: 16px; bottom: -23px; font-size: 14px; line-height: 22px; }
-    #ok-home .hm-flow .done > .hm-no { left: 9px; top: 5px; width: 26px; height: 26px; }
-    #ok-home .hm-flow .done b { font-size: 16px; }
-    #ok-home .hm-finish { margin-top: 12px; }
-    /* 今どの手順か（各画面の上に横に並べる） */
-    .hm-bar { display: flex; align-items: flex-start; justify-content: space-between; margin: 0 0 12px; padding: 9px 8px 7px; border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff; color: #334155; list-style: none; }
-    .hm-bar li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; line-height: 1.4; }
-    .hm-bar li.hm-arrow { align-self: flex-start; margin-top: 5px; color: #0369a1; }
-    .hm-bar .hm-no { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #64748b; border-radius: 50%; font-size: 16px; line-height: 1; }
-    .hm-bar li.now { color: #075985; }
     .ef-stack > .hm-bar, .hm-go { display: none; }
     body.ok-edit .ef-stack > .hm-bar { display: flex; }
     /* 書く画面：項目の並びに矢印と「済み」を付け、項目の終わりに「次へ」を出す */

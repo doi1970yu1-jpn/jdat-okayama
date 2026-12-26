@@ -55,56 +55,6 @@
     ['q6', 'cd', '乳幼児用歯ブラシが不足'], ['q7', 'cd', '歯磨き剤が不足'], ['q8', 'cd', 'コップが不足'], ['q9', 'cd', '義歯洗浄剤が不足'], ['q10', 'cd', '義歯ケースが不足'],
     ['q12', 'cd', '義歯清掃が不十分'], ['q13', 'cd', '口腔ケアの介助が必要'], ['q14', 'cd', '口腔ケアの介助が必要']];
 
-  const CSS = `
-    /* 質問と答えが1画面に収まりやすいよう、見出しの帯を隠す。お知らせは下のボタンの上に出す */
-    body.ok-easy #ok-home .hm-head { display: none; }
-    body.ok-easy #ok-home .hm-body { padding: 4px 14px 0; }
-    body.ok-easy #toast-notice { top: auto; right: 12px; bottom: 100px; left: 12px; pointer-events: none; }
-    #ok-home .ez-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
-    #ok-home .ez-top button { min-height: 44px; padding: 4px 0; border: 0; background: none; color: #0b4f7d; font-size: 15px; font-weight: 700; text-decoration: underline; }
-    #ok-home .ez-top span { color: #334155; font-size: 14px; font-weight: 700; }
-    #ok-home progress { display: block; width: 100%; height: 12px; accent-color: #15803d; }
-    #ok-home h1.ez-q { margin: 14px 0 4px; font-size: 23px; line-height: 1.45; }
-    #ok-home .ez-form { margin: 0 0 12px; color: #334155; font-size: 14px; }
-    #ok-home .ez-help { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #e0f2fe; font-size: 16px; }
-    #ok-home .ez-help div + div { margin-top: 6px; }
-    #ok-home .ez-help b { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 6px; background: #075985; color: #ffffff; font-size: 14px; }
-    #ok-home .ez-say { margin: 0 0 12px; padding: 10px 12px; border: 2px dashed #a16207; border-radius: 12px; background: #fefce8; }
-    #ok-home .ez-say b { display: block; color: #713f12; font-size: 14px; }
-    #ok-home .ez-opts { display: grid; gap: 10px; }
-    #ok-home .hm-warn + .ez-opts { margin-top: 12px; }
-    #ok-home .ez-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 2px solid #64748b; border-radius: 12px; background: #ffffff; color: #0f172a; font-size: 18px; font-weight: 700; text-align: left; }
-    #ok-home .ez-opt::before { content: ''; flex: none; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #64748b; border-radius: 50%; }
-    #ok-home .ez-opt.box::before { border-radius: 6px; }
-    #ok-home .ez-opt[aria-pressed="true"] { border-color: #0369a1; background: #dbeafe; }
-    #ok-home .ez-opt[aria-pressed="true"]::before { content: '✓'; border-color: #0369a1; background: #0369a1; color: #ffffff; font-size: 16px; line-height: 20px; text-align: center; }
-    #ok-home .ez-opt.soft { border-style: dashed; }
-    #ok-home .ez-num { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; font-size: 20px; font-weight: 700; }
-    #ok-home .ez-num input[type="text"] { width: 130px; margin: 0; padding: 10px; font-size: 26px; font-weight: 700; text-align: center; }
-    #ok-home .ez-row { display: flex; flex-wrap: wrap; gap: 10px; }
-    #ok-home .ez-row > * { flex: 1 1 88px; }
-    #ok-home .ez-row .ez-opt { min-height: 50px; }
-    #ok-home textarea { display: block; box-sizing: border-box; width: 100%; min-height: 96px; margin: 6px 0 4px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; font-size: 17px; }
-    #ok-home .ez-phr { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
-    #ok-home .ez-phr button { min-height: 44px; padding: 6px 14px; border: 1.5px solid #0369a1; border-radius: 22px; background: #ffffff; color: #075985; font-size: 16px; font-weight: 700; text-align: left; }
-    #ok-home .ez-phr button[aria-pressed="true"] { background: #0369a1; color: #ffffff; }
-    #ok-home .ez-mark { display: flex; align-items: center; gap: 12px; }
-    #ok-home .ez-mark strong { font-size: 38px; line-height: 1.1; }
-    #ok-home details { margin: 14px 0; }
-    #ok-home summary { min-height: 44px; box-sizing: border-box; padding: 9px 0; color: #0b4f7d; font-weight: 700; cursor: pointer; }
-    #ok-home .ez-jump { display: grid; gap: 6px; }
-    #ok-home .ez-jump button { min-height: 44px; padding: 6px 10px; border: 1px solid #94a3b8; border-radius: 8px; background: #ffffff; color: #0f172a; font-size: 15px; text-align: left; }
-    #ok-home .ez-jump h2 { margin: 10px 0 0; font-size: 16px; }
-    #ok-home .ez-ok { margin: 12px 0; padding: 10px 12px; border-left: 4px solid #15803d; border-radius: 4px; background: #f0fdf4; color: #14532d; font-weight: 700; }
-    #ok-home .ez-nav { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 10px; margin: 16px -14px 0; padding: 10px 14px; border-top: 1px solid #cbd5e1; background: #ffffff; }
-    #ok-home .ez-nav .hm-plain { flex: 0 0 32%; width: auto; margin: 0; padding: 8px 4px; }
-    #ok-home .ez-nav .hm-main, #ok-home .ez-nav .ez-later { flex: 1; width: auto; }
-    #ok-home .ez-mode { display: flex; gap: 8px; margin: 12px 0 0; }
-    #ok-home .ez-mode button { flex: 1; min-height: 58px; padding: 6px 8px; border: 2px solid #64748b; border-radius: 10px; background: #ffffff; color: #0f172a; font-size: 16px; font-weight: 700; line-height: 1.35; }
-    #ok-home .ez-mode button small { display: block; color: #334155; font-size: 14px; font-weight: 400; }
-    #ok-home .ez-mode button[aria-pressed="true"] { border-color: #0369a1; background: #dbeafe; }
-  `;
-
   const el = (tag, text = '', className = '') => { const e = document.createElement(tag); e.textContent = text; e.className = className; return e; };
   const button = (text, onClick, className) => { const b = el('button', text, className); b.type = 'button'; b.addEventListener('click', onClick); return b; };
   const state = () => buildCurrentStatePayload();
@@ -412,8 +362,6 @@
       title.focus({ preventScroll: true });
     }
   }
-
-  document.head.append(el('style', CSS));
 
   window.okEasy = {
     attach(c) { ctx = c; },
