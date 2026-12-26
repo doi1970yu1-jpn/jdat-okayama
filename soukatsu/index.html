@@ -4599,24 +4599,40 @@
         return;
       }
 
-      // 岡山県版：内容がまったく同じ記録は二重に取り込まない
-      const recordKey = ({ id, sourceFile, ...content }) => JSON.stringify(content);
-      const seen = new Set(csvImportMode === 'replace' ? [] : importedCsvRecords.map(recordKey));
-      const uniqueRecords = newlyParsed.filter(rec => {
-        if (!rec.shelter_name) return true;
+      // 岡山県版：同じ記録は二重に取り込まない。「氏名・連絡先なし」のCSVは記載者氏名が空になるだけなので、
+      // 氏名以外がすべて同じで、どちらかの氏名が空なら同じ記録とみなす（氏名は残す）
+      const recordKey = ({ id, sourceFile, author_name, ...content }) => JSON.stringify(content);
+      const authorOf = rec => String(rec.author_name || '').trim();
+      const keptRecords = csvImportMode === 'replace' ? [] : [...importedCsvRecords];
+      const existingCount = keptRecords.length;
+      const indexesByKey = new Map();
+      const remember = (rec, idx) => {
         const key = recordKey(rec);
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
+        if (!indexesByKey.has(key)) indexesByKey.set(key, []);
+        indexesByKey.get(key).push(idx);
+      };
+      keptRecords.forEach((rec, idx) => { if (rec.shelter_name) remember(rec, idx); });
+      newlyParsed.forEach(rec => {
+        if (rec.shelter_name) {
+          const author = authorOf(rec);
+          const same = indexesByKey.get(recordKey(rec)) || [];
+          if (same.some(idx => !author || authorOf(keptRecords[idx]) === author)) return;
+          const blankIdx = same.find(idx => !authorOf(keptRecords[idx]));
+          if (blankIdx !== undefined) {
+            keptRecords[blankIdx] = { ...keptRecords[blankIdx], author_name: rec.author_name };
+            return;
+          }
+          remember(rec, keptRecords.length);
+        }
+        keptRecords.push(rec);
       });
+      const uniqueRecords = keptRecords.slice(existingCount);
       const duplicateCount = newlyParsed.length - uniqueRecords.length;
 
       if (csvImportMode === 'replace') {
-        importedCsvRecords = uniqueRecords;
         resetCsvFilterState();
-      } else {
-        importedCsvRecords = [...importedCsvRecords, ...uniqueRecords];
       }
+      importedCsvRecords = keptRecords;
 
       persistImportedCsvRecords();
       renderImportedCsvList();
