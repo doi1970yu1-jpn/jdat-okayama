@@ -7121,6 +7121,18 @@
       showToast(`「${name}」（${muni}）を入れました`);
     }
 
+    /* LINEのメニューなどから、目的の画面を直接開く（?open=plan / ?open=author） */
+    function openFromLink() {
+      const url = new URL(location.href);
+      const open = url.searchParams.get('open');
+      if (open !== 'plan' && open !== 'author') return;
+      // 再読み込みのたびに開かないよう、印を消しておく
+      url.searchParams.delete('open');
+      try { history.replaceState(null, '', url); } catch (e) { /* 消せなくても動作に影響しない */ }
+      setViewMode('form', true);
+      if (open === 'plan') openPicker('plan'); else openAuthorDialog();
+    }
+
     function buildCurrentStatePayload() {
       const state = {
         fields: {},
@@ -9576,6 +9588,8 @@
 
     // 岡山県版：別タブでの変更を取り込み、古い一覧で上書きしないようにする
     window.addEventListener('storage', (e) => {
+      if (e.key === PLAN_KEY) renderPlan();
+      if (e.key === AUTHORS_KEY) renderAuthors();
       if (e.key !== SAVED_SHEETS_KEY) return;
       if (e.newValue === null) { location.reload(); return; } // 別タブで一括消去された
       const keepId = activeSheetId;
@@ -9617,6 +9631,7 @@
       const isMobileInitial = (window.matchMedia && window.matchMedia('(max-width: 768px)').matches)
         || ((window.innerWidth || document.documentElement.clientWidth) <= 768);
       setViewMode(isMobileInitial ? 'form' : 'sheet', true);
+      openFromLink();
     };
   </script>
 <script>
