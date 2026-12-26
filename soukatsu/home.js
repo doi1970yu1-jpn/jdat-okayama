@@ -393,5 +393,13 @@
   document.body.append(home);
   document.getElementById('stats-drawer').append(foot);
   document.querySelector('.toolbar-left').prepend(backButton, tip);
-  window.addEventListener('load', () => show('menu'));
+  window.addEventListener('load', () => {
+    show('menu');
+    // 「使い方・練習モード」のページから、練習を直接始める（?open=practice）
+    const url = new URL(location.href);
+    if (url.searchParams.get('open') !== 'practice') return;
+    url.searchParams.delete('open'); // 再読み込みのたびに始まらないよう、印を消しておく
+    try { history.replaceState(null, '', url); } catch (e) { /* 消せなくても動作に影響しない */ }
+    okSum.startPractice();
+  });
 })();
