@@ -4856,6 +4856,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
           <button type="button" class="d-btn emerald" onclick="exportHandoverFile()">申し送りファイルを書き出す（全避難所・暗号化）</button>
           <button type="button" class="d-btn indigo" onclick="triggerJsonImport()">申し送りファイルを読み込む</button>
         </div>
+        <div class="drawer-btn-row">
+          <button type="button" id="btn-d24h" class="d-btn" onclick="openD24h()">D24H転記用を開く（見ながら写す）</button>
+        </div>
         <div class="current-sheet-meta">前のチームの記録を残すため、同じ避難所を改めて評価するときは「再評価を作成」を使ってください。</div>
         <input type="text" id="sheets-search" class="sheets-search-input" placeholder="避難所名・市町村名で絞り込み..." oninput="renderSheetsDrawer()">
         <div id="saved-sheets-list" class="saved-sheets-list"></div>
@@ -9371,6 +9374,29 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       return okExportName(`災歯2-1${kind}`, places, ext);
     }
 
+    /* 岡山県版：D24Hに手で写すための一覧（表示は d24h.js）。氏名・連絡先は渡さない */
+    function openD24h() {
+      const toItem = state => {
+        const f = (state && state.fields) || {};
+        const g = (state && state.groups) || {};
+        const answers = { q16: f.q16_num, q18: f.q18_num, q20: f.q20_num, other_issues: f.other_issues };
+        for (let i = 1; i <= 19; i++) if (![16, 18].includes(i)) answers[`q${i}`] = g[`q${i}`];
+        for (let i = 1; i <= 5; i++) answers[`note_s${i}`] = f[`note_s${i}`];
+        return {
+          name: f.shelter_name, municipality: f.municipality, people: f.evacuee_total, answers,
+          when: okD24hWhen(f.eval_year, f.eval_month, f.eval_day, g.ampm, f.eval_hour, f.eval_min)
+        };
+      };
+      const activeIndex = savedSheets.findIndex(s => s.id === activeSheetId);
+      const items = savedSheets.map((s, i) => toItem(i === activeIndex ? collectSheetState() : s.state));
+      if (activeIndex === -1 && hasAnyInput()) items.unshift(toItem(collectSheetState())); // 一覧に保存していない入力
+      if (items.length === 0) {
+        showToast('写すシートがありません', true);
+        return;
+      }
+      okShowD24h(items, activeIndex);
+    }
+
     function downloadBlob(content, mimeType, filename) {
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
@@ -9756,6 +9782,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     };
   </script>
 <script src="../handover.js"></script>
+<script src="../d24h.js"></script>
 <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('../sw.js').catch(() => {});

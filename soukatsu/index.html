@@ -3006,6 +3006,9 @@
           <button type="button" class="csv-action-btn emerald" style="padding: 9px 12px; font-size: 12px;" onclick="applyImportedCsvToTables(true)">
             ⚡ 総括表（災歯2-2・2-3）へ一括反映する
           </button>
+          <button type="button" id="btn-d24h" class="csv-action-btn" style="padding: 9px 12px; font-size: 12px;" onclick="openD24h()">
+            D24H転記用を開く（見ながら写す）
+          </button>
 
           <div id="csv-filter-box" class="csv-filter-box">
             <div class="csv-filter-head">
@@ -4339,6 +4342,20 @@
         return;
       }
       location.reload();
+    }
+
+    /* 岡山県版：取り込んだCSVを、D24Hに手で写すための一覧で見る（表示は d24h.js）。氏名は渡さない */
+    function openD24h() {
+      const items = getFilteredCsvRecords().map(({ author_name, ...rec }) => ({
+        name: rec.shelter_name, municipality: rec.municipality, people: rec.evacuee_total,
+        when: okD24hWhen(rec.eval_year, rec.eval_month, rec.eval_day, rec.eval_ampm, rec.eval_hour, rec.eval_min),
+        answers: { ...rec, q16: rec.q16_num, q18: rec.q18_num, q20: rec.q20_num }
+      }));
+      if (items.length === 0) {
+        showToast('写すデータがありません。CSVを取り込むか、抽出を解除してください', true);
+        return;
+      }
+      okShowD24h(items, 0);
     }
 
     function triggerImportSummaryJson() {
@@ -7642,6 +7659,7 @@
     };
   </script>
 <script src="../handover.js"></script>
+<script src="../d24h.js"></script>
 <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('../sw.js').catch(() => {});

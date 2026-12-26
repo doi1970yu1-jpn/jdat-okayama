@@ -80,6 +80,8 @@
     dlg.style.maxHeight = `calc((100dvh - 24px) / ${zoom})`;
   }
 
+  window.okFitDialog = applyTextSize; // d24h.js でも使う
+
   function destinationItem() {
     const li = el('li');
     li.append(el('strong', '渡し先'));
