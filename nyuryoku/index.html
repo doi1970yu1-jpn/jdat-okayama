@@ -3218,7 +3218,7 @@
     .ok-cmp-memo { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f1f5f9; color: #0f172a; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
     #ask-dialog .ok-row { flex-direction: column; }
     #ask-dialog .ok-row button { flex: none; min-height: 52px; }
-    /* 岡山県版：事前登録（記入者・巡回先・避難所一覧） */
+    /* 岡山県版：事前登録（記入者・行く避難所・避難所一覧） */
     .ok-btn { min-height: 44px; padding: 8px 14px; border: 1px solid #0369a1; border-radius: 9px; background: #ffffff; color: #075985; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .ok-btn.main { background: #0369a1; color: #ffffff; }
     .ok-btn.sub { border-color: #94a3b8; color: #334155; }
@@ -3480,14 +3480,14 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
       <div class="ef-card" id="ef-card-plan">
         <div class="ef-card-header">
-          <div class="ef-card-title"><span class="ef-step-pill slate">岡山県版</span><span>巡回先</span></div>
+          <div class="ef-card-title"><span class="ef-step-pill slate">岡山県版</span><span>行く避難所</span></div>
           <span class="ef-hint" id="plan-count"></span>
         </div>
         <div id="plan-list"></div>
         <div class="ok-btns" style="margin-top: 12px;">
-          <button type="button" class="ok-btn main" onclick="openPicker('plan')">巡回先を選ぶ</button>
+          <button type="button" class="ok-btn main" onclick="openPicker('plan')">避難所を選ぶ</button>
           <button type="button" class="ok-btn" onclick="openAuthorDialog()">記入者の登録</button>
-          <button type="button" class="ok-btn sub" id="plan-clear" onclick="clearPlan()" hidden>巡回先を全部外す</button>
+          <button type="button" class="ok-btn sub" id="plan-clear" onclick="clearPlan()" hidden>行く避難所を全部外す</button>
         </div>
         <div class="ef-hint" id="plan-author"></div>
       </div>
@@ -4889,7 +4889,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         <div class="help-list">
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag emerald">岡山県版</span> 追加機能</div>
-            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。同じ避難所の前回のシートがあると、入力画面の上に「前回との比較」が出ます。「巡回先を選ぶ」で回る避難所を先に登録し、「開始」を押すと、名前・市町村・日時・記入者が入ります。記入者は「記載者」の欄で登録できます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。申し送りファイルはパスワードで暗号化されます。CSV・PDF・JSON保存は暗号化されません。活動が終わったら「シート管理」の一番下から、端末内のデータを一括で消去できます。</div>
+            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。同じ避難所の前回のシートがあると、入力画面の上に「前回との比較」が出ます。「避難所を選ぶ」で回る避難所を先に登録し、「開始」を押すと、名前・市町村・日時・記入者が入ります。記入者は「記載者」の欄で登録できます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。申し送りファイルはパスワードで暗号化されます。CSV・PDF・JSON保存は暗号化されません。活動が終わったら「シート管理」の一番下から、端末内のデータを一括で消去できます。</div>
           </div>
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag sky">📝 フォーム入力</span> ⇔ <span class="help-tag">📄 印刷プレビュー</span></div>
@@ -5054,12 +5054,12 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
   </dialog>
   <dialog id="wipe-dialog" class="ok-dialog" aria-labelledby="wipe-title">
     <h2 id="wipe-title">このツールのデータをすべて消去</h2>
-    <p>入力中の内容、保存済みの全避難所のシート、登録した記入者と巡回先、本部の渡し先を、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
+    <p>入力中の内容、保存済みの全避難所のシート、登録した記入者と行く避難所、本部の渡し先を、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
     <p>ダウンロード済みのCSV・PDF・申し送りファイルは消えません。端末の「ファイル」や「ダウンロード」から別に削除してください。</p>
     <label><input type="checkbox" id="wipe-check" onchange="document.getElementById('wipe-run').disabled = !this.checked">必要なデータを本部が受け取ったことを確認しました</label>
     <div class="ok-row">
       <button type="button" onclick="document.getElementById('wipe-dialog').close()">やめる</button>
-      <button type="button" id="wipe-run" class="main del" onclick="okAsk('この端末にある全避難所のシート、記入者、巡回先、本部の渡し先を消します。元には戻せません。', wipeAllData)" disabled>すべて消去</button>
+      <button type="button" id="wipe-run" class="main del" onclick="okAsk('この端末にある全避難所のシート、記入者、行く避難所、本部の渡し先を消します。元には戻せません。', wipeAllData)" disabled>すべて消去</button>
     </div>
   </dialog>
   <dialog id="pass-dialog" class="ok-dialog" aria-labelledby="pass-title">
@@ -6907,10 +6907,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       return `<div class="ok-cmp-line">前回（${escapeHtml(pf.eval_month)}/${escapeHtml(pf.eval_day)}）比：改善${n('改善')}・悪化${n('悪化')}・変化なし${n('変化なし')}</div>`;
     }
 
-    /* 岡山県版：事前登録（記入者・巡回先）。この端末の localStorage だけに保存する */
+    /* 岡山県版：事前登録（記入者・行く避難所）。この端末の localStorage だけに保存する */
     const AUTHORS_KEY = 'okayama_saishi_2_1_authors_v1';
     const PLAN_KEY = 'okayama_saishi_2_1_plan_v1';
-    let pickMode = 'fill';      // 'fill'＝今のシートに入れる / 'plan'＝巡回先に足す
+    let pickMode = 'fill';      // 'fill'＝今のシートに入れる / 'plan'＝行く避難所に足す
     let pickPos = null;         // 現在地。保存も送信もしない
     let pickShown = [];
     let editingAuthorId = null;
@@ -7026,7 +7026,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         <button type="button" class="ok-btn sub" onclick="deleteAuthor('${escapeHtml(a.id)}')">削除</button></div>`).join('');
     }
 
-    /* 巡回先：開始後に作られた同じ避難所のシートがあれば「記入中」とみなす */
+    /* 行く避難所：開始後に作られた同じ避難所のシートがあれば「記入中」とみなす */
     function planSheet(item) {
       const key = sheetPlaceKey({ fields: { shelter_name: item.name, municipality: item.muni } });
       return savedSheets.find(s => s.id === item.sheetId)
@@ -7048,7 +7048,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         const id = escapeHtml(it.id);
         const del = planDeleteId === it.id;
         return `<div class="ok-item"><div class="ok-item-main"><strong>${escapeHtml(it.name)}</strong><small>${escapeHtml(it.muni)}　${s ? `記入あり（評価 ${n}/5）` : 'まだ'}</small></div>
-          <button type="button" class="ok-btn sub" aria-label="${escapeHtml(it.name)}を巡回先から外す" onclick="removePlan('${id}')">${del ? '本当に外す' : '外す'}</button>
+          <button type="button" class="ok-btn sub" aria-label="${escapeHtml(it.name)}を行く避難所から外す" onclick="removePlan('${id}')">${del ? '本当に外す' : '外す'}</button>
           <button type="button" class="ok-btn ${s ? '' : 'main'}" onclick="startPlan('${id}')">${s ? '開く' : '開始'}</button></div>`;
       }).join('') : '<div class="ef-hint">回る予定の避難所を先に選んでおくと、現地では「開始」を押すだけで、名前・市町村・日時・記入者が入ります。</div>';
     }
@@ -7062,7 +7062,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     function clearPlan() {
       const b = document.getElementById('plan-clear');
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '本当に全部外す（シートは残ります）'; return; }
-      b.dataset.sure = ''; b.textContent = '巡回先を全部外す';
+      b.dataset.sure = ''; b.textContent = '行く避難所を全部外す';
       if (okWrite(PLAN_KEY, [])) renderPlan();
     }
 
@@ -7106,7 +7106,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const data = window.OKAYAMA_SHELTERS;
       pickMode = mode;
       pickPos = null;
-      document.getElementById('pick-title').textContent = mode === 'plan' ? '巡回先を選ぶ（複数選べます）' : '避難所を選ぶ';
+      document.getElementById('pick-title').textContent = mode === 'plan' ? '避難所を選ぶ（複数選べます）' : '避難所を選ぶ';
       const sel = document.getElementById('pick-muni');
       if (data && sel.options.length === 0) sel.innerHTML = '<option value="">県内すべて</option>' + data.munis.map((m, i) => `<option value="${i}">${escapeHtml(m)}</option>`).join('');
       document.getElementById('pick-word').value = '';
@@ -7195,7 +7195,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     function usePick(name, muni) {
       if (pickMode === 'plan') {
         const top = document.getElementById('pick-list').scrollTop;
-        const text = addPlan(name, muni) ? `✓「${name}」を巡回先に加えました` : `「${name}」はもう巡回先に入っています`;
+        const text = addPlan(name, muni) ? `✓「${name}」を行く避難所に加えました` : `「${name}」はもう行く避難所に入っています`;
         renderPick();
         document.getElementById('pick-msg').textContent = text;
         document.getElementById('pick-list').scrollTop = top;
