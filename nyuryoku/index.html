@@ -4062,7 +4062,7 @@
           </div>
           <div class="ef-eval-criteria-note">
             基準参考（避難者数に対する割合）：◎90％以上が問題なし ／ ○70～90％ ／ △40～70％ ／ ×40％以下 ／ －不明<br>
-            ※ 自動判定では、人数から計算して90％以上が問題なしなら「◎」とします。「ある」で人数が未入力の項目が残る場合は「○」以下とします（富山県版は1項目でも「ある」なら「○」以下）。
+            ※ 自動判定では、1項目でも「a ある」がある場合は「○」以下（3項目すべて「b ない」のときのみ「◎」）となります。
           </div>
           <div class="ef-eval-bar" role="group" aria-label="評価（セクション5）">
             <button type="button" class="ef-eval-btn" data-ef-group="eval_s5" data-ef-val="◎" aria-pressed="false">◎</button>
@@ -5840,9 +5840,6 @@
       if (basePop && hasEnteredCount) {
         const affected = Math.min(basePop, activeCounts.reduce((s, c) => s + c, 0));
         const problemFreePct = ((basePop - affected) / basePop) * 100;
-        // 岡山県版：用紙の基準どおり90%以上は◎（「ある」で人数不明の項目が残る場合は○まで）
-        const hasUnknownCount = [[q15, n16], [q17, n18], [q19, n20]].some(([q, n]) => q === 'a' && n === null);
-        if (problemFreePct >= 90 && !hasUnknownCount) return '◎';
         if (problemFreePct >= 70) return '○';
         if (problemFreePct > 40) return '△';
         return '×';
