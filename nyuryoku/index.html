@@ -5049,12 +5049,12 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
   </dialog>
   <dialog id="wipe-dialog" class="ok-dialog" aria-labelledby="wipe-title">
     <h2 id="wipe-title">このツールのデータをすべて消去</h2>
-    <p>入力中の内容、保存済みの全避難所のシート、登録した記入者と巡回先を、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
+    <p>入力中の内容、保存済みの全避難所のシート、登録した記入者と巡回先、本部の渡し先を、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
     <p>ダウンロード済みのCSV・PDF・申し送りファイルは消えません。端末の「ファイル」や「ダウンロード」から別に削除してください。</p>
     <label><input type="checkbox" id="wipe-check" onchange="document.getElementById('wipe-run').disabled = !this.checked">必要なデータを本部が受け取ったことを確認しました</label>
     <div class="ok-row">
       <button type="button" onclick="document.getElementById('wipe-dialog').close()">やめる</button>
-      <button type="button" id="wipe-run" class="main del" onclick="okAsk('この端末にある全避難所のシート、記入者、巡回先を消します。元には戻せません。', wipeAllData)" disabled>すべて消去</button>
+      <button type="button" id="wipe-run" class="main del" onclick="okAsk('この端末にある全避難所のシート、記入者、巡回先、本部の渡し先を消します。元には戻せません。', wipeAllData)" disabled>すべて消去</button>
     </div>
   </dialog>
   <dialog id="pass-dialog" class="ok-dialog" aria-labelledby="pass-title">
@@ -7953,6 +7953,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       window.print();
     }
 
+    /* 岡山県版：PDF出力の画面に出した名前を、そのまま保存に使う（名前は秒まで入るので作り直さない） */
+    let pdfFileName = '';
+
     function handlePdfExportClick() {
       hideFloatingRichBar();
       closeMobileMenu();
@@ -7963,8 +7966,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       fitAllFields();
 
       const nameEl = document.getElementById('pdf-guide-filename');
+      pdfFileName = buildExportFilename('帳票', 'pdf');
       if (nameEl) {
-        nameEl.textContent = buildExportFilename('pdf');
+        nameEl.textContent = pdfFileName;
       }
 
       const backdrop = document.getElementById('pdf-guide-backdrop');
@@ -7982,12 +7986,13 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       syncMobilePrintClasses();
       fitAllFields();
 
-      const pdfBaseName = buildExportFilename('pdf').replace(/\.pdf$/i, '');
+      const pdfBaseName = pdfFileName.replace(/\.pdf$/i, '');
       document.title = pdfBaseName;
       showToast('送信先で「PDFに保存」を選択してください（テキスト選択可能）');
 
       setTimeout(() => {
         window.print();
+        okShowHandover(`${pdfBaseName}.pdf`, 'full', true);
       }, 60);
     }
 
@@ -8581,7 +8586,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         }
 
         const pdfBlob = buildSinglePageImagePdf(encoded);
-        const filename = buildExportFilename('pdf');
+        const filename = pdfFileName;
 
         const dlUrl = URL.createObjectURL(pdfBlob);
         const a = document.createElement('a');
@@ -8598,6 +8603,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         closePdfGuide();
         const dpiApprox = Math.round(96 * usedScale);
         showToast(`高精細PDF（約${dpiApprox}dpi）をダウンロードしました`);
+        okShowHandover(filename, 'full');
       } catch (e) {
         showToast('画像形式PDFの生成に失敗しました。テキスト選択可能PDFをお試しください。', true);
       } finally {
@@ -8923,8 +8929,6 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         return;
       }
       const now = new Date();
-      const p2 = n => String(n).padStart(2, '0');
-      const stamp = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}_${p2(now.getHours())}${p2(now.getMinutes())}`;
       const count = savedSheets.length;
       const plain = JSON.stringify({ app: 'saishi_2_1_handover', formatVersion: 1, exportedAt: now.toISOString(), sheets: savedSheets });
       const file = await askPassword({
@@ -8935,8 +8939,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         run: async password => encryptHandover(plain, password)
       });
       if (!file) return;
-      downloadBlob(JSON.stringify(file), 'application/json;charset=utf-8', `災歯2-1_申し送り_暗号化_${stamp}.json`);
+      const filename = buildAllSheetsFilename('申し送り暗号化', 'json');
+      downloadBlob(JSON.stringify(file), 'application/json;charset=utf-8', filename);
       showToast(`全${count}件の申し送りファイルを暗号化して書き出しました`);
+      okShowHandover(filename, 'handover');
     }
 
     const PBKDF2_ITERATIONS = 600000;
@@ -9352,14 +9358,17 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       showToast('現在日時を入力しました');
     }
 
-    function buildExportFilename(ext) {
-      const shelterEl = document.querySelector('[data-field="shelter_name"]');
-      const plainShelter = getFieldPlainText(shelterEl).trim();
-      const rawName = plainShelter ? plainShelter : '避難所';
-      const safeName = rawName.replace(/[\\/:*?"<>|\r\n]+/g, '_').slice(0, 40) || '避難所';
-      const now = new Date();
-      const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-      return `災歯2-1_${safeName}_${yyyymmdd}.${ext}`;
+    /* 岡山県版：書き出すファイル名は handover.js の決まりにそろえる（避難所名など入力した文字は入れない） */
+    function buildExportFilename(kind, ext) {
+      return okExportName(`災歯2-1${kind}`, 1, ext);
+    }
+
+    function buildAllSheetsFilename(kind, ext) {
+      const places = okCountPlaces(savedSheets.map(item => {
+        const f = (item.state && item.state.fields) || {};
+        return [f.shelter_name, f.municipality];
+      }));
+      return okExportName(`災歯2-1${kind}`, places, ext);
     }
 
     function downloadBlob(content, mimeType, filename) {
@@ -9378,8 +9387,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       try {
         const state = collectSheetState();
         const json = JSON.stringify(state, null, 2);
-        downloadBlob(json, 'application/json;charset=utf-8', buildExportFilename('json'));
+        const filename = buildExportFilename('控え', 'json');
+        downloadBlob(json, 'application/json;charset=utf-8', filename);
         showToast('JSONファイルを保存しました');
+        okShowHandover(filename, 'backup');
       } catch (e) {
         showToast('JSONファイルの保存に失敗しました', true);
       }
@@ -9535,8 +9546,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         const dataRow = columns.map(col => csvEscape(col[1])).join(',');
         const csvContent = '\uFEFF' + headerRow + '\r\n' + dataRow + '\r\n';
 
-        downloadBlob(csvContent, 'text/csv;charset=utf-8', buildExportFilename('csv').replace(/\.csv$/, noContacts ? '_氏名連絡先なし.csv' : '.csv'));
+        const filename = buildExportFilename(noContacts ? '氏名連絡先なし' : '全項目', 'csv');
+        downloadBlob(csvContent, 'text/csv;charset=utf-8', filename);
         showToast('CSVファイルを出力しました');
+        okShowHandover(filename, noContacts ? 'safe' : 'full');
       } catch (e) {
         showToast('CSV出力に失敗しました', true);
       }
@@ -9555,10 +9568,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
           return cols.map(col => csvEscape(col[1])).join(',');
         });
         const csvContent = '\uFEFF' + headerRow + '\r\n' + dataRows.join('\r\n') + '\r\n';
-        const now = new Date();
-        const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-        downloadBlob(csvContent, 'text/csv;charset=utf-8', `災歯2-1_全避難所まとめ_${yyyymmdd}${noContacts ? '_氏名連絡先なし' : ''}.csv`);
+        const filename = buildAllSheetsFilename(noContacts ? 'まとめ氏名連絡先なし' : 'まとめ全項目', 'csv');
+        downloadBlob(csvContent, 'text/csv;charset=utf-8', filename);
         showToast(`全${savedSheets.length}件のシートをCSV出力しました`);
+        okShowHandover(filename, noContacts ? 'safe' : 'full');
       } catch (e) {
         showToast('一括CSV出力に失敗しました', true);
       }
@@ -9667,8 +9680,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     function downloadSummaryTxt() {
       try {
         const text = buildSummaryText();
-        downloadBlob(text, 'text/plain;charset=utf-8', buildExportFilename('txt'));
+        const filename = buildExportFilename('要約', 'txt');
+        downloadBlob(text, 'text/plain;charset=utf-8', filename);
         showToast('要約テキスト(.txt)を保存しました');
+        okShowHandover(filename, 'full');
       } catch (e) {
         showToast('.txtファイルの保存に失敗しました', true);
       }
@@ -9740,6 +9755,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       openFromLink();
     };
   </script>
+<script src="../handover.js"></script>
 <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('../sw.js').catch(() => {});

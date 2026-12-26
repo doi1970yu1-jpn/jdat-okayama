@@ -4303,10 +4303,7 @@
           ...snap
         };
         const jsonStr = JSON.stringify(payload, null, 2);
-        const safeFileTitle = snap.title.replace(/[\\/:*?"<>|\r\n]+/g, '_').slice(0, 45) || '総括表';
-        const now = new Date();
-        const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-        const filename = `災歯2-2_2-3_${safeFileTitle}_${ymd}.json`;
+        const filename = okExportName('総括表控え', countSummaryPlaces(['2-2', '2-3']), 'json');
 
         const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -4318,6 +4315,7 @@
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         showToast('現在の状態をJSONファイルとして保存しました');
+        okShowHandover(filename, 'summaryBackup');
       } catch (e) {
         showToast('JSONファイルの書き出しに失敗しました', true);
       }
@@ -6619,34 +6617,34 @@
     }
 
     /* Step 5-1a & 5-1c：PDF保存時のファイル名自動生成（単一様式／2-2・2-3両方一括）＆印刷後タイトル自動復帰 */
+    /* 岡山県版：表に入っている避難所の数（ファイル名の「◯か所」） */
+    function countSummaryPlaces(sheetTabs) {
+      const state = collectSummaryState();
+      const tables = sheetTabs.map(t => (t === '2-2' ? state.rows22 : state.rows23) || {});
+      const items = [];
+      new Set(tables.flatMap(t => Object.keys(t))).forEach(key => {
+        const rows = tables.map(t => t[key] || {});
+        if (!rows.some(d => Object.values(d).some(v => String(v || '').trim() !== ''))) return;
+        const named = rows.find(d => String(d.shelter_name || '').trim() !== '');
+        items.push([named ? named.shelter_name : '', '']);
+      });
+      return okCountPlaces(items);
+    }
+
+    /* 岡山県版：ファイル名は handover.js の決まりにそろえる（拡張子なしを返す） */
     function buildAutoPrintFilename(bothSheets = false) {
-      const sheetCode = bothSheets ? '災歯2-2_2-3' : (currentSheetTab === '2-2' ? '災歯2-2' : '災歯2-3');
-      const muniEl = document.querySelector('[data-meta="municipality"]');
-      const rawMuni = muniEl ? muniEl.value.trim() : '';
-      const safeMuni = rawMuni
-        .replace(/[\\/:*?"<>|\r\n\s　]+/g, '_')
-        .replace(/^_+|_+$/g, '')
-        .slice(0, 30);
-
-      const yyEl = document.querySelector('[data-meta="created_yy"]');
-      const mmEl = document.querySelector('[data-meta="created_mm"]');
-      const ddEl = document.querySelector('[data-meta="created_dd"]');
-      const yy = yyEl ? parseInt(toHalfWidthDigits(yyEl.value), 10) : NaN;
-      const mm = mmEl ? parseInt(toHalfWidthDigits(mmEl.value), 10) : NaN;
-      const dd = ddEl ? parseInt(toHalfWidthDigits(ddEl.value), 10) : NaN;
-
-      const now = new Date();
-      let ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-      if (!isNaN(mm) && !isNaN(dd) && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
-        const fullYear = !isNaN(yy) ? (yy < 100 ? 2000 + yy : yy) : now.getFullYear();
-        ymd = `${fullYear}${String(mm).padStart(2, '0')}${String(dd).padStart(2, '0')}`;
-      }
-
-      return safeMuni ? `${sheetCode}_${safeMuni}_${ymd}` : `${sheetCode}_${ymd}`;
+      const tabs = bothSheets ? ['2-2', '2-3'] : [currentSheetTab === '2-2' ? '2-2' : '2-3'];
+      return okExportName(`災歯${tabs.join('と')}総括表`, countSummaryPlaces(tabs));
     }
 
     /* Step 5-1b & 5-1c：印刷・PDF出力選択モーダルの開閉と単一／両方一括出力の実行 */
+    /* 岡山県版：PDF出力の画面に出した名前を、そのまま印刷に使う（名前は秒まで入るので作り直さない） */
+    let modalPrintNames = { current: '', both: '' };
+    let printingName = '';
+
     function openPrintModal() {
+      printingName = '';
+      modalPrintNames = { current: buildAutoPrintFilename(false), both: buildAutoPrintFilename(true) };
       cleanupBothSheetsPrint();
       closeEvalPicker();
       closeCsvDrawer();
@@ -6659,12 +6657,12 @@
 
       const fnameEl = document.getElementById('print-modal-filename');
       if (fnameEl) {
-        fnameEl.textContent = `${buildAutoPrintFilename(false)}.pdf`;
+        fnameEl.textContent = `${modalPrintNames.current}.pdf`;
       }
 
       const bothFnameEl = document.getElementById('print-modal-both-filename');
       if (bothFnameEl) {
-        bothFnameEl.textContent = `${buildAutoPrintFilename(true)}.pdf`;
+        bothFnameEl.textContent = `${modalPrintNames.both}.pdf`;
       }
 
       const p22 = pageCounts['2-2'] || 1;
@@ -6785,9 +6783,12 @@
       closePrintModal();
       closeEvalPicker();
       prepareBothSheetsForPrint();
-      document.title = buildAutoPrintFilename(true);
+      const baseName = modalPrintNames.both;
+      printingName = baseName;
+      document.title = baseName;
       setTimeout(() => {
         window.print();
+        okShowHandover(`${baseName}.pdf`, 'summary', true);
       }, 60);
     }
 
@@ -6796,8 +6797,11 @@
       closeEvalPicker();
       syncExtraPagesVisibility();
       fitAllOverlayFields();
-      document.title = buildAutoPrintFilename(false);
+      const baseName = modalPrintNames.current;
+      printingName = baseName;
+      document.title = baseName;
       window.print();
+      okShowHandover(`${baseName}.pdf`, 'summary', true);
     }
 
     /* =========================================================
@@ -6960,6 +6964,7 @@
       const filename = buildSummaryCsvFilename('災歯2-2');
       downloadBomUtf8Csv(csvRows, filename);
       showToast(`【災歯2-2】全${lastFilledRow}行（全29列）をCSV出力しました`);
+      okShowHandover(filename, 'summary');
     }
 
     function exportTable23Csv() {
@@ -7017,6 +7022,7 @@
       const filename = buildSummaryCsvFilename('災歯2-3');
       downloadBomUtf8Csv(csvRows, filename);
       showToast(`【災歯2-3】全${lastFilledRow}行をCSV出力しました`);
+      okShowHandover(filename, 'summary');
     }
 
     /* =========================================================
@@ -7541,18 +7547,7 @@
         return;
       }
 
-      const muniEl = document.querySelector('[data-meta="municipality"]');
-      const rawMuni = muniEl ? muniEl.value.trim() : '';
-      const safeMuni = rawMuni
-        .replace(/[\\/:*?"<>|\r\n\s　]+/g, '_')
-        .replace(/^_+|_+$/g, '')
-        .slice(0, 30);
-
-      const now = new Date();
-      const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-      const filename = safeMuni
-        ? `災歯アセスメント集計報告_${safeMuni}_${ymd}.txt`
-        : `災歯アセスメント集計報告_${ymd}.txt`;
+      const filename = okExportName('集計報告文', countSummaryPlaces(['2-2', '2-3']), 'txt');
 
       const crlfText = '\uFEFF' + text.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n') + '\r\n';
       const blob = new Blob([crlfText], { type: 'text/plain;charset=utf-8;' });
@@ -7565,6 +7560,7 @@
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast(`報告文を「${filename}」として保存しました`);
+      okShowHandover(filename, 'summary');
     }
 
     /* =========================================================
@@ -7600,14 +7596,15 @@
       closeEvalPicker();
       if (isPrintingBothSheets) {
         fitAllOverlayFields();
-        document.title = buildAutoPrintFilename(true);
+        document.title = printingName || buildAutoPrintFilename(true);
       } else {
         syncExtraPagesVisibility();
         fitAllOverlayFields();
-        document.title = buildAutoPrintFilename(false);
+        document.title = printingName || buildAutoPrintFilename(false);
       }
     });
     window.addEventListener('afterprint', () => {
+      printingName = '';
       cleanupBothSheetsPrint();
       document.title = ORIGINAL_DOC_TITLE;
     });
@@ -7628,6 +7625,7 @@
       fitAllOverlayFields();
     };
   </script>
+<script src="../handover.js"></script>
 <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('../sw.js').catch(() => {});
