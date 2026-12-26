@@ -3260,7 +3260,7 @@
         </div>
         <ul class="help-step-list">
           <li><span class="help-key-badge">🗂️ シート管理</span> では、「第1回集計」「〇〇地区のみ抽出」など複数の状態を名前付きでスナップショット保存・呼び出しできます。別端末への引き継ぎ用に <strong>.jsonファイル保存／復元</strong> も可能です。</li>
-          <li><span class="help-key-badge">📊 集計・報告</span> では、現在表示中の表データに連動して施設数・人数・×△件数・優先支援候補を自動集計し、メールやチャットにそのまま貼れる <strong>本部報告用サマリー文のコピー／.txt保存</strong> が行えます。</li>
+          <li><span class="help-key-badge">📊 集計・報告</span> では、現在表示中の表データに連動して（同じ避難所を何度も評価したときは、最新の評価だけで）施設数・人数・×△件数・優先支援候補を自動集計し、メールやチャットにそのまま貼れる <strong>本部報告用サマリー文のコピー／.txt保存</strong> が行えます。</li>
         </ul>
       </section>
 
@@ -7100,6 +7100,71 @@
       return { type: 'other', num: 0 };
     }
 
+    /* 岡山県版：同じ避難所を何度も評価したとき、人数を二重に足さないよう、最新の評価の行だけを選ぶ。
+       表の行には市町村・年・時刻がないので、取り込んだ記録と名前・評価月日が合う行は、その記録から補う。
+       戻り値の older は集計から除く行。unsure は日付で新旧を決められず、下の行を使ったもの */
+    function pickLatestRows(rows, meta) {
+      const norm = s => String(s || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+      const toInt = s => parseInt(toHalfWidthDigits(s), 10);
+      const records = getFilteredCsvRecords();
+      const groups = new Map();
+
+      rows.forEach(row => {
+        const name = norm(row.name);
+        if (!name) return; // 名前がない行は、同じ避難所か分からないのでそのまま数える
+        const rec = records[row.rowNo - 1];
+        const linked = rec && norm(rec.shelter_name) === name && norm(formatCellEvalMd(rec)) === norm(row.evalMd);
+        const md = String(row.evalMd || '').normalize('NFKC').match(/(?:(\d{4})\s*[\/.年-]\s*)?(\d{1,2})\s*[\/.月-]\s*(\d{1,2})/);
+        const item = { row, muni: linked ? norm(rec.municipality) : '', y: NaN, m: NaN, d: NaN, time: null };
+        if (md) { item.y = toInt(md[1]); item.m = toInt(md[2]); item.d = toInt(md[3]); }
+        if (linked) {
+          item.y = toInt(rec.eval_year);
+          if (item.y < 100) item.y += 2000;
+          const key = calcRecordDateSortKey(rec);
+          if (key !== null && !isNaN(toInt(rec.eval_hour))) item.time = key % 10000;
+        }
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(item);
+      });
+
+      const older = [];
+      const unsure = [];
+      const startY = 2000 + toInt(meta.start_yy), endY = 2000 + toInt(meta.end_yy), startM = toInt(meta.start_mm);
+
+      const pick = items => {
+        if (items.length < 2) return;
+        /* 年が分からない行は実施期間から補う。それも無ければ、11・12月と1・2月が並ぶときだけ年またぎとみる */
+        const known = items.map(i => i.y).filter(y => !isNaN(y));
+        const wraps = items.some(i => i.m >= 11) && items.some(i => i.m <= 2);
+        const baseY = !isNaN(startY) ? startY : (known.length ? Math.min(...known) : 2000);
+        const periodCrosses = endY > startY && !isNaN(startM);
+        const nextYear = i => periodCrosses ? i.m < startM : (wraps && i.m <= 2);
+        const guessed = !periodCrosses && wraps && items.some(i => isNaN(i.y));
+        items.forEach(i => {
+          const y = isNaN(i.y) ? baseY + (nextYear(i) ? 1 : 0) : i.y;
+          i.day = (i.m >= 1 && i.m <= 12 && i.d >= 1 && i.d <= 31) ? y * 10000 + i.m * 100 + i.d : 0;
+        });
+        const topDay = Math.max(...items.map(i => i.day));
+        let top = items.filter(i => i.day === topDay);
+        if (topDay && top.every(i => i.time !== null)) {
+          const topTime = Math.max(...top.map(i => i.time));
+          top = top.filter(i => i.time === topTime);
+        }
+        const latest = top[top.length - 1];
+        if (guessed || top.length > 1 || items.some(i => !i.day)) unsure.push(latest.row);
+        items.forEach(i => { if (i !== latest) older.push({ ...i.row, latestRowNo: latest.row.rowNo, latestMd: latest.row.evalMd }); });
+      };
+
+      groups.forEach(items => {
+        const munis = new Set(items.map(i => i.muni).filter(Boolean));
+        if (munis.size <= 1) { pick(items); return; }
+        /* 別の市町村に同じ名前の避難所がある。市町村が分からない行は、どちらか決められないので除かない */
+        munis.forEach(m => pick(items.filter(i => i.muni === m)));
+      });
+      older.sort((a, b) => a.rowNo - b.rowNo);
+      return { older, unsure };
+    }
+
     function computeSummaryStats() {
       const state = collectSummaryState();
       const rows22 = state.rows22 || {};
@@ -7123,7 +7188,7 @@
       });
 
       let rowCount = 0;
-      const uniqueShelterSet = new Set();
+      let unnamedCount = 0;
       let evacueeSum = 0;
       let evacueeFilledRows = 0;
 
@@ -7134,21 +7199,26 @@
       let symPainSum = 0, symDentureSum = 0, symEatSum = 0;
       const priorityCandidates = [];
 
+      const filledRows = [];
       for (let r = 1; r <= maxCap; r++) {
-        const rk = String(r);
-        const d22 = rows22[rk] || {};
-        const d23 = rows23[rk] || {};
-        const has22 = Object.values(d22).some(v => String(v || '').trim() !== '');
-        const has23 = Object.values(d23).some(v => String(v || '').trim() !== '');
-        if (!has22 && !has23) continue;
+        const d22 = rows22[String(r)] || {};
+        const d23 = rows23[String(r)] || {};
+        if (![...Object.values(d22), ...Object.values(d23)].some(v => String(v || '').trim() !== '')) continue;
+        filledRows.push({
+          rowNo: r,
+          name: (d23.shelter_name || d22.shelter_name || '').replace(/\s+/g, ' ').trim(),
+          evalMd: (d23.eval_md || d22.eval_md || '').trim()
+        });
+      }
+      const { older: olderRows, unsure: unsureRows } = pickLatestRows(filledRows, state.meta || {});
+      const olderNos = new Set(olderRows.map(o => o.rowNo));
 
+      for (const { rowNo: r, name: rawName, evalMd } of filledRows) {
+        if (olderNos.has(r)) continue;
+        const d22 = rows22[String(r)] || {};
+        const d23 = rows23[String(r)] || {};
         rowCount++;
-        const rawName = (d23.shelter_name || d22.shelter_name || '').replace(/\s+/g, ' ').trim();
-        if (rawName) {
-          uniqueShelterSet.add(rawName.replace(/[\s　]+/g, '').toLowerCase());
-        }
-
-        const evalMd = (d23.eval_md || d22.eval_md || '').trim();
+        if (!rawName) unnamedCount++;
 
         /* 避難者数集計 */
         const evacStr = toHalfWidthDigits(d22.evacuee_count || d23.evacuee_count || '');
@@ -7250,7 +7320,10 @@
       return {
         meta: state.meta || {},
         rowCount,
-        uniqueFacilityCount: uniqueShelterSet.size,
+        uniqueFacilityCount: rowCount - unnamedCount,
+        totalRowCount: filledRows.length,
+        olderRows,
+        unsureRows,
         evacueeSum,
         evacueeFilledRows,
         hrTotal,
@@ -7297,17 +7370,26 @@
 
       const scopeBannerHtml = st.filtering
         ? `<div class="stats-scope-banner filtering">
-             <div style="font-weight: 700; color: #7dd3fc;">🔍 条件抽出中の表示データを集計中（${st.rowCount}件 / 元CSV全${st.totalCsvCount}件）</div>
+             <div style="font-weight: 700; color: #7dd3fc;">🔍 条件抽出中の表示データを集計中（表示${st.totalRowCount}件 / 元CSV全${st.totalCsvCount}件）</div>
              <div>📍 ${escapeHtml(muni)} ${escapeHtml(periodStr)}</div>
            </div>`
         : `<div class="stats-scope-banner">
-             <div style="font-weight: 700; color: #f8fafc;">📋 現在表示中の全表データを集計（全${st.rowCount}行）</div>
+             <div style="font-weight: 700; color: #f8fafc;">📋 現在表示中の全表データを集計（全${st.totalRowCount}行）</div>
              <div>📍 ${escapeHtml(muni)} ${escapeHtml(periodStr)}</div>
            </div>`;
 
-      const facilitySubText = (st.uniqueFacilityCount > 0 && st.uniqueFacilityCount < st.rowCount)
-        ? `実${st.uniqueFacilityCount}施設（再評価含）`
-        : (st.uniqueFacilityCount > 0 ? `実${st.uniqueFacilityCount}施設` : '名称入力なし');
+      const facilitySubText = st.olderRows.length > 0
+        ? `各避難所の最新のみ（古い評価${st.olderRows.length}件を除く）`
+        : (st.uniqueFacilityCount > 0 ? `${st.uniqueFacilityCount}施設` : '名称入力なし');
+
+      /* 岡山県版：集計から除いた行を、確かめられるように出す */
+      const olderBoxHtml = st.olderRows.length === 0 ? '' : `
+        <details id="stats-older-box" class="stats-scope-banner" style="overflow-wrap: anywhere;">
+          <summary style="font-weight: 700; color: #f8fafc; cursor: pointer; padding: 6px 0;">同じ避難所の古い評価${st.olderRows.length}件は、足していません（押すと確認できます）</summary>
+          ${st.olderRows.map(o => `<div>No.${o.rowNo} ${escapeHtml(o.name)}（${escapeHtml(o.evalMd || '評価日なし')}）→ 最新はNo.${o.latestRowNo}（${escapeHtml(o.latestMd || '評価日なし')}）</div>`).join('')}
+        </details>`;
+      const unsureBoxHtml = st.unsureRows.length === 0 ? '' : `
+        <div id="stats-unsure-box" class="stats-scope-banner" style="color: #fde68a; overflow-wrap: anywhere;">⚠️ 評価日や年がない、または同じ日の評価が複数あり、新旧をはっきり決められない避難所があります。次の行を最新として数えました。違うときは評価月日を直すか、不要な行を消してください：${st.unsureRows.map(o => `No.${o.rowNo} ${escapeHtml(o.name)}`).join('、')}</div>`;
 
       const hrNoteParts = [];
       if (st.hrPercentCells > 0) hrNoteParts.push(`割合表記${st.hrPercentCells}箇所除く`);
@@ -7370,6 +7452,8 @@
             <button type="button" class="csv-filter-mini-clear" onclick="renderStatsDrawer()" title="最新の入力値で再計算します">🔄 再集計</button>
           </div>
           ${scopeBannerHtml}
+          ${olderBoxHtml}
+          ${unsureBoxHtml}
 
           <div class="stats-kpi-grid">
             <div class="stats-kpi-card">
@@ -7478,8 +7562,8 @@
         ? (m.author_org ? `${m.author_name}（${m.author_org}）` : m.author_name)
         : (m.author_org ? `（${m.author_org}）` : '（未記入）');
 
-      const uniqNote = (st.uniqueFacilityCount > 0 && st.uniqueFacilityCount < st.rowCount)
-        ? `（実${st.uniqueFacilityCount}施設・再評価含む）`
+      const uniqNote = st.olderRows.length > 0
+        ? `（各避難所の最新の評価で集計。古い評価${st.olderRows.length}件を除く）`
         : (st.uniqueFacilityCount > 0 ? `（実${st.uniqueFacilityCount}施設）` : '');
       const filterNote = st.filtering ? ` ※条件抽出中（元データ全${st.totalCsvCount}件）` : '';
 
