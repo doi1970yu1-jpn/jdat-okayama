@@ -2515,6 +2515,60 @@
     @media print { dialog.ok-dialog { display: none !important; } }
     #ask-dialog .ok-row { flex-direction: column; }
     #ask-dialog .ok-row button { flex: none; min-height: 52px; }
+
+    /* 岡山県版：「集計・報告」の画面だけを、白い背景と大きな文字にする（用紙・印刷・他の画面には効かない）。
+       もとの画面は style 属性で色を付けている所があるため、そこだけ !important で上書きする */
+    #stats-drawer { width: 600px; max-width: 100%; background: #f1f5f9; color: #0f172a; border-left-color: #94a3b8; overflow-wrap: anywhere; }
+    #stats-drawer .csv-drawer-header { background: #0b4f7d; border-bottom-color: #0b4f7d; }
+    #stats-drawer .csv-drawer-title { color: #ffffff; font-size: 18px; }
+    #stats-drawer .csv-drawer-close { width: 46px; height: 46px; flex-shrink: 0; background: #ffffff; border-color: #ffffff; color: #0f172a; font-size: 24px; }
+    #stats-drawer .csv-sec-box { background: #ffffff; border-color: #cbd5e1; border-radius: 10px; padding: 14px; gap: 11px; }
+    #stats-drawer .csv-sec-title { color: #0b4f7d; font-size: 18px; line-height: 1.4; }
+    #stats-drawer .csv-sec-desc { color: #334155; font-size: 15px; line-height: 1.6; }
+    #stats-drawer .csv-filter-mini-clear { flex-shrink: 0; min-height: 44px; padding: 6px 12px; border-color: #64748b; border-radius: 8px; background: #ffffff; color: #0f172a; font-size: 14px; }
+    #stats-drawer .csv-empty-msg { background: #f8fafc; border-color: #94a3b8; color: #334155; font-size: 15px; }
+    #stats-drawer .stats-scope-banner { background: #f8fafc; border-color: #cbd5e1; border-radius: 8px; padding: 9px 12px; color: #0f172a !important; font-size: 15px; line-height: 1.6; }
+    #stats-drawer .stats-scope-banner * { color: inherit !important; }
+    #stats-drawer .stats-scope-banner.filtering { background: #e0f2fe; border-color: #0369a1; }
+    #stats-drawer #stats-unsure-box { background: #fffbeb; border-color: #d97706; color: #78350f !important; }
+    #stats-drawer .stats-kpi-card { background: #eff6ff; border-color: #93c5fd; border-radius: 8px; padding: 11px 12px; }
+    #stats-drawer .stats-kpi-label { color: #1e293b; font-size: 15px; white-space: normal; }
+    #stats-drawer .stats-kpi-val { color: #0b4f7d; font-size: 28px; }
+    #stats-drawer .stats-kpi-val .unit { color: #1e293b; font-size: 16px; }
+    #stats-drawer .stats-kpi-sub { color: #334155; font-size: 13.5px; line-height: 1.5; }
+    #stats-drawer .stats-hr-grid { grid-template-columns: 1fr; gap: 0; padding: 2px 12px; background: #ffffff; border-color: #cbd5e1; border-radius: 8px; color: #0f172a; font-size: 16px; }
+    #stats-drawer .stats-hr-item { grid-column: auto !important; gap: 10px; padding: 9px 0; border-bottom: 1px solid #e2e8f0; }
+    #stats-drawer .stats-hr-item:last-child { border-bottom: 0; }
+    #stats-drawer .stats-hr-num { flex-shrink: 0; color: #0f172a; font-size: 20px; }
+    #stats-drawer .stats-eval-table { background: #ffffff; border-color: #cbd5e1; font-size: 16px; }
+    #stats-drawer .stats-eval-table th, #stats-drawer .stats-eval-table td { padding: 10px 6px; border-bottom-color: #cbd5e1; }
+    #stats-drawer .stats-eval-table th { background: #e2e8f0; color: #0f172a; font-size: 13.5px; line-height: 1.4; }
+    #stats-drawer .stats-eval-table td { color: #0f172a !important; }
+    #stats-drawer .stats-eval-table td.item-col { font-size: 15px; line-height: 1.45; }
+    #stats-drawer .stats-pill-cross, #stats-drawer .stats-pill-tri { min-width: 34px; box-sizing: border-box; padding: 2px 7px; font-size: 17px; }
+    #stats-drawer .stats-pill-cross, #stats-drawer .stats-tag-cross { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    #stats-drawer .stats-pill-tri, #stats-drawer .stats-tag-tri { background: #fef3c7; border-color: #d97706; color: #78350f; }
+    #stats-drawer .stats-pill-cross.zero, #stats-drawer .stats-pill-tri.zero { background: transparent; border-color: transparent; color: #475569; }
+    #stats-drawer .stats-prio-card { background: #ffffff; border-color: #cbd5e1; border-left: 6px solid #d97706; border-radius: 8px; padding: 11px 12px; gap: 7px; }
+    #stats-drawer .stats-prio-card.urgent { border-left-color: #dc2626; }
+    #stats-drawer .stats-prio-head { flex-wrap: wrap; gap: 2px 10px; }
+    #stats-drawer .stats-prio-name { color: #0f172a; font-size: 17px; }
+    #stats-drawer .stats-prio-meta { color: #334155; font-size: 15px; }
+    #stats-drawer .stats-tag-cross, #stats-drawer .stats-tag-tri { padding: 2px 8px; border-radius: 5px; font-size: 14px; }
+    #stats-drawer .stats-prio-note { color: #1e293b; font-size: 15px; line-height: 1.6; }
+    #stats-drawer .stats-report-textarea { box-sizing: border-box; min-height: 320px; padding: 11px 12px; background: #ffffff; border-color: #64748b; border-radius: 8px; color: #0f172a; font-size: 16px; line-height: 1.65; }
+    #stats-drawer .sheet-btn { min-height: 50px; border-radius: 9px; font-size: 16px; }
+    #stats-drawer .sheet-btn.indigo { background-color: #0369a1 !important; border-color: #0369a1 !important; }
+    #stats-drawer .sheet-btn.emerald { background-color: #047857; border-color: #047857; }
+    @media (max-width: 520px) {
+      #stats-drawer { border-left: 0; }
+      #stats-drawer .csv-drawer-body { padding: 10px; }
+      #stats-drawer .stats-kpi-grid { grid-template-columns: 1fr; }
+      #stats-drawer .stats-kpi-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; }
+      #stats-drawer .stats-kpi-sub { grid-column: 1 / -1; }
+      #stats-drawer .stats-eval-table th, #stats-drawer .stats-eval-table td { padding: 9px 3px; }
+      #stats-drawer .stats-eval-table td.item-col, #stats-drawer .stats-eval-table th:first-child { padding-left: 8px; }
+    }
   </style>
 </head>
 <body>
