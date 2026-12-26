@@ -4460,6 +4460,7 @@
           }
           renderSavedSheetsDrawer(false);
           showToast(`ファイル「${file.name}」から状態を呼び出しました`);
+          if (window.okHome) okHome.opened();
         } catch (err) {
           showToast('JSONファイルの読み込みに失敗しました', true);
         }
@@ -4711,6 +4712,7 @@
       if (duplicateCount > 0) {
         showToast(`${uniqueRecords.length}件を取り込みました（取込済みと同じ${duplicateCount}件は除外）`);
       }
+      if (window.okHome) okHome.imported();
     }
 
     function handleCsvFileSelect(event) {
@@ -4762,6 +4764,7 @@
         // localStorage制限環境でも動作継続
       }
       updateCsvCountBadges();
+      if (window.okHome) okHome.changed();
     }
 
     function loadImportedCsvRecords() {
@@ -5605,6 +5608,7 @@
       activeSavedSheetId = null;
       persistActiveSavedSheetId();
       showToast('サンプルデータ20件（再評価データ3組含む）を読み込みました');
+      if (window.okHome) okHome.imported();
     }
 
     /* =========================================================
@@ -6184,6 +6188,7 @@
       if (typeof refreshStatsDrawerIfOpen === 'function') {
         refreshStatsDrawerIfOpen();
       }
+      if (window.okHome) okHome.changed();
     }
 
     function applySummaryState(state) {
@@ -7124,6 +7129,7 @@
       showClearConfirm(false);
       showPageDeleteConfirm(false);
       renderStatsDrawer();
+      if (window.okHome) okHome.statsOpened(); // 岡山県版：最初の画面（home.js）
       const drawer = document.getElementById('stats-drawer');
       const backdrop = document.getElementById('stats-backdrop');
       if (drawer) drawer.classList.add('open');
@@ -7135,6 +7141,7 @@
       const backdrop = document.getElementById('stats-backdrop');
       if (drawer) drawer.classList.remove('open');
       if (backdrop) backdrop.classList.remove('open');
+      if (window.okHome) okHome.statsClosed();
     }
 
     function refreshStatsDrawerIfOpen() {
@@ -7428,7 +7435,7 @@
              <div>📍 ${escapeHtml(muni)} ${escapeHtml(periodStr)}</div>
            </div>`
         : `<div class="stats-scope-banner">
-             <div style="font-weight: 700; color: #f8fafc;">📋 現在表示中の全表データを集計（全${st.totalRowCount}行）</div>
+             <div style="font-weight: 700; color: #f8fafc;">📋 総括表の${st.totalRowCount}行を集計</div>
              <div>📍 ${escapeHtml(muni)} ${escapeHtml(periodStr)}</div>
            </div>`;
 
@@ -7502,7 +7509,7 @@
       bodyEl.innerHTML = `
         <section class="csv-sec-box">
           <div class="csv-sec-title">
-            <span>1. 全体集計カード（表示データ連動）</span>
+            <span>1. 全体の人数</span>
             <button type="button" class="csv-filter-mini-clear" onclick="renderStatsDrawer()" title="最新の入力値で再計算します">🔄 再集計</button>
           </div>
           ${scopeBannerHtml}
@@ -7539,7 +7546,7 @@
 
         <section class="csv-sec-box">
           <div class="csv-sec-title">
-            <span>2. 項目(1)〜(5) 評価別の施設数</span>
+            <span>2. 項目ごとの避難所の数</span>
           </div>
           <table class="stats-eval-table" aria-label="項目別の評価施設数集計">
             <thead>
@@ -7559,10 +7566,10 @@
 
         <section class="csv-sec-box">
           <div class="csv-sec-title">
-            <span>3. 優先支援候補リスト（該当 ${st.priorityCandidates.length}件 / うち×あり ${crossFacilityCount}件）</span>
+            <span>3. 優先して行く避難所（${st.priorityCandidates.length}件 / うち×あり ${crossFacilityCount}件）</span>
           </div>
           <div class="csv-sec-desc">
-            評価項目に <strong>×（大いに問題あり）</strong> または <strong>△（やや問題あり）</strong> を含む施設を緊急度・規模順に自動抽出しています。
+            評価項目に <strong>×（大いに問題あり）</strong> または <strong>△（やや問題あり）</strong> がある避難所を、問題の多い順、人数の多い順に並べています。
           </div>
           <div class="stats-prio-list">
             ${prioListHtml}
@@ -7571,11 +7578,11 @@
 
         <section class="csv-sec-box">
           <div class="csv-sec-title">
-            <span>4. 本部報告用サマリーテキスト（メール・チャット用）</span>
+            <span>4. 本部への報告文</span>
             <button type="button" class="csv-filter-mini-clear" onclick="regenerateHqReportText()" title="最新の集計内容から報告文を再生成します">🔄 文章を再生成</button>
           </div>
           <div class="csv-sec-desc">
-            上の集計結果から自動生成した報告文です。送信前にテキスト欄内で直接追記・編集してからコピーや保存も行えます。
+            集計から自動で作った文です。下の欄で書き直してから、コピーや保存ができます。「文章を再生成」を押すと、書き直した分は元に戻ります。
           </div>
           <textarea id="hq-report-textarea" class="stats-report-textarea" aria-label="本部報告用サマリーテキスト">${escapeHtml(buildHqReportText(st))}</textarea>
           <div class="sheet-btn-row">
@@ -7583,7 +7590,7 @@
               📋 報告文をコピー
             </button>
             <button type="button" class="sheet-btn emerald" onclick="downloadHqReportTxt()">
-              💾 .txtファイル保存
+              💾 ファイルに保存
             </button>
           </div>
         </section>
@@ -7691,6 +7698,7 @@
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(text);
           showToast('本部報告用サマリーをクリップボードにコピーしました');
+          if (window.okHome) okHome.reported();
           return;
         }
       } catch (e) {
@@ -7704,6 +7712,7 @@
           document.execCommand('copy');
           window.getSelection().removeAllRanges();
           showToast('本部報告用サマリーをクリップボードにコピーしました');
+          if (window.okHome) okHome.reported();
         }
       } catch (err) {
         showToast('コピーに失敗しました。テキストを選択してコピーしてください', true);
@@ -7731,6 +7740,7 @@
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast(`報告文を「${filename}」として保存しました`);
+      if (window.okHome) okHome.reported();
       okShowHandover(filename, 'summary');
     }
 
@@ -7798,6 +7808,7 @@
   </script>
 <script src="../handover.js"></script>
 <script src="../d24h.js"></script>
+<script src="home.js"></script>
 <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('../sw.js').catch(() => {});
