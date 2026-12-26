@@ -3206,6 +3206,18 @@
     dialog.ok-dialog .ok-row button.main.del { background: #b91c1c; border-color: #b91c1c; }
     dialog.ok-dialog button:disabled { opacity: 0.5; cursor: default; }
     @media print { dialog.ok-dialog { display: none !important; } }
+    /* 岡山県版：申し送りメモ・前回との比較 */
+    #ef-card-compare[hidden] { display: none; }
+    .ok-memo { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 14px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #0f172a; font: inherit; font-size: 16px; line-height: 1.5; resize: vertical; }
+    .ok-memo:focus-visible { outline: 3px solid #0284c7; outline-offset: 1px; }
+    .ok-cmp-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-size: 14px; }
+    .ok-cmp-name { flex: 1; min-width: 0; }
+    .ok-cmp-val { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ok-cmp-tag { min-width: 64px; box-sizing: border-box; text-align: center; padding: 2px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 700; background: #e2e8f0; color: #334155; }
+    .ok-cmp-tag.up { background: #dcfce7; color: #166534; }
+    .ok-cmp-tag.down { background: #fee2e2; color: #991b1b; }
+    .ok-cmp-memo { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f1f5f9; color: #0f172a; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ok-cmp-line { margin: 4px 0 6px; color: #e2e8f0; font-size: 12.5px; font-weight: 700; }
   </style>
 </head>
 <body class="show-guides">
@@ -3376,7 +3388,15 @@
         <button type="button" class="ef-jump-chip" onclick="scrollToFormCard('ef-card-sec4')">(4) 清掃・介助</button>
         <button type="button" class="ef-jump-chip" onclick="scrollToFormCard('ef-card-sec5')">(5) 訴え・食事</button>
         <button type="button" class="ef-jump-chip" onclick="scrollToFormCard('ef-card-other')">その他</button>
+        <button type="button" class="ef-jump-chip" onclick="scrollToFormCard('ef-card-memo')">申し送りメモ</button>
       </nav>
+
+      <div class="ef-card" id="ef-card-compare" hidden>
+        <div class="ef-card-header">
+          <div class="ef-card-title"><span class="ef-step-pill slate">岡山県版</span><span>前回との比較</span></div>
+        </div>
+        <div id="compare-body"></div>
+      </div>
 
       <div class="ef-card" id="ef-card-basic1">
         <div class="ef-card-header">
@@ -4092,6 +4112,20 @@
         </div>
       </div>
 
+      <div class="ef-card" id="ef-card-memo">
+        <div class="ef-card-header">
+          <div class="ef-card-title"><span class="ef-step-pill slate">岡山県版</span><span>次のチームへの申し送りメモ</span></div>
+        </div>
+        <div class="ef-hint" style="margin-bottom: 8px;">全国共通の用紙・PDF・CSVには出ません。申し送りファイルで次のチームへ渡ります。</div>
+        <div class="ok-notice">避難者の氏名・生年月日・連絡先など、個人が分かる内容は書かないでください。</div>
+        <label class="ef-label" for="ok-memo-next">次回までにすること</label>
+        <textarea id="ok-memo-next" class="ok-memo" rows="3" data-okayama-memo="next_tasks" placeholder="例：義歯洗浄剤30個を届ける"></textarea>
+        <label class="ef-label" for="ok-memo-visit">次の訪問予定</label>
+        <input type="text" id="ok-memo-visit" class="ok-memo" data-okayama-memo="next_visit" placeholder="例：12月28日 午前" autocomplete="off">
+        <label class="ef-label" for="ok-memo-ref">つないだ先・依頼したこと</label>
+        <textarea id="ok-memo-ref" class="ok-memo" rows="3" data-okayama-memo="referred_to" placeholder="例：保健師チームへ、食事に困っている方2名の対応を依頼"></textarea>
+      </div>
+
       <div class="ef-sticky-actions" role="region" aria-label="フォーム下部ショートカット">
         <button type="button" class="ef-act-btn check" onclick="openStep5Drawer()">
           ✅ 入力チェック
@@ -4763,7 +4797,7 @@
         <div class="help-list">
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag emerald">岡山県版</span> 追加機能</div>
-            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。申し送りファイルはパスワードで暗号化されます。CSV・PDF・JSON保存は暗号化されません。活動が終わったら「シート管理」の一番下から、端末内のデータを一括で消去できます。</div>
+            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。同じ避難所の前回のシートがあると、入力画面の上に「前回との比較」が出ます。一番下の「申し送りメモ」は用紙やCSVには出ず、申し送りファイルで引き継がれます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。申し送りファイルはパスワードで暗号化されます。CSV・PDF・JSON保存は暗号化されません。活動が終わったら「シート管理」の一番下から、端末内のデータを一括で消去できます。</div>
           </div>
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag sky">📝 フォーム入力</span> ⇔ <span class="help-tag">📄 印刷プレビュー</span></div>
@@ -6138,6 +6172,7 @@
     function syncSheetToEasyForm(forceAll = false) {
       syncSheetToEasyFormCore(forceAll);
       updatePhraseButtons();
+      updateComparison();
     }
 
     function syncSheetToEasyFormCore(forceAll = false) {
@@ -6648,6 +6683,120 @@
     /* =========================================================
        シート状態の収集・保存・復元（fieldsプレーン互換 ＋ richFields装飾保持）
        ========================================================= */
+    /* 岡山県版：申し送りメモ（用紙とCSVには含めない） */
+    const OKAYAMA_MEMO_LABELS = { next_tasks: '次回までにすること', next_visit: '次の訪問予定', referred_to: 'つないだ先・依頼したこと' };
+
+    function readOkayamaMemo() {
+      const memo = {};
+      document.querySelectorAll('[data-okayama-memo]').forEach(el => {
+        if (el.value.trim() !== '') memo[el.dataset.okayamaMemo] = el.value;
+      });
+      return memo;
+    }
+
+    function writeOkayamaMemo(memo) {
+      document.querySelectorAll('[data-okayama-memo]').forEach(el => {
+        const v = memo && memo[el.dataset.okayamaMemo];
+        el.value = typeof v === 'string' ? v : '';
+      });
+    }
+
+    function memoLines(memo) {
+      return Object.entries(OKAYAMA_MEMO_LABELS)
+        .filter(([k]) => memo && typeof memo[k] === 'string' && memo[k].trim() !== '')
+        .map(([k, label]) => `${label}: ${memo[k].trim()}`);
+    }
+
+    /* 岡山県版：前回との比較（同じ市町村・同じ避難所名で、評価日時がより前の最新シート） */
+    const toHalfInt = v => {
+      const n = parseHalfPositiveInt(v);
+      return n === null ? NaN : n;
+    };
+
+    function sheetDateKey(state) {
+      const f = (state && state.fields) || {};
+      let y = toHalfInt(f.eval_year);
+      const m = toHalfInt(f.eval_month), d = toHalfInt(f.eval_day);
+      if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+      if (y < 100) y += 2000;
+      let h = toHalfInt(f.eval_hour);
+      const min = toHalfInt(f.eval_min);
+      const ap = state.groups && state.groups.ampm;
+      if (isNaN(h)) h = 0;
+      else if (ap === 'PM' && h < 12) h += 12;
+      else if (ap === 'AM' && h === 12) h = 0;
+      return (((y * 100 + m) * 100 + d) * 100 + h) * 100 + (isNaN(min) ? 0 : min);
+    }
+
+    function sheetPlaceKey(state) {
+      const f = (state && state.fields) || {};
+      const norm = v => String(v || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+      const name = norm(f.shelter_name);
+      return name ? `${norm(f.municipality)}|${name}` : '';
+    }
+
+    function findPreviousSheet(state, selfId) {
+      const place = sheetPlaceKey(state);
+      const now = sheetDateKey(state);
+      if (!place || now === null) return null;
+      let best = null, bestKey = -1;
+      savedSheets.forEach(s => {
+        if (s.id === selfId || sheetPlaceKey(s.state) !== place) return;
+        const key = sheetDateKey(s.state);
+        if (key !== null && key < now && key > bestKey) { best = s; bestKey = key; }
+      });
+      return best;
+    }
+
+    const COMPARE_EVALS = [
+      ['eval_s1', '(1) 歯科医療の確保'], ['eval_s2', '(2) 清掃の環境'], ['eval_s3', '(3) 清掃用具'],
+      ['eval_s4', '(4) 清掃・介助'], ['eval_s5', '(5) 訴え・義歯・食事']
+    ];
+
+    function compareEval(prev, cur) {
+      const rank = { '◎': 4, '○': 3, '△': 2, '×': 1 };
+      if (!cur) return ['未入力', ''];
+      if (!rank[prev] || !rank[cur]) return ['比較不可', ''];
+      if (rank[cur] > rank[prev]) return ['改善', 'up'];
+      if (rank[cur] < rank[prev]) return ['悪化', 'down'];
+      return ['変化なし', ''];
+    }
+
+    function updateComparison() {
+      const card = document.getElementById('ef-card-compare');
+      const body = document.getElementById('compare-body');
+      if (!card || !body) return;
+      const state = buildCurrentStatePayload();
+      const prev = findPreviousSheet(state, activeSheetId);
+      card.hidden = !prev;
+      if (!prev) { body.innerHTML = ''; return; }
+      const pf = prev.state.fields || {}, pg = prev.state.groups || {};
+      const cf = state.fields, cg = state.groups;
+      const rows = COMPARE_EVALS.map(([k, label]) => {
+        const [text, cls] = compareEval(pg[k], cg[k]);
+        return `<div class="ok-cmp-row"><span class="ok-cmp-name">${label}</span><span class="ok-cmp-val">${escapeHtml(pg[k] || '未')} → ${escapeHtml(cg[k] || '未')}</span><span class="ok-cmp-tag ${cls}">${text}</span></div>`;
+      });
+      [['evacuee_total', '避難者数'], ['q16_num', '痛みがある方'], ['q18_num', '義歯の問題'], ['q20_num', '食事に困っている方']].forEach(([k, label]) => {
+        if (!pf[k] && !cf[k]) return;
+        const a = toHalfInt(pf[k]), b = toHalfInt(cf[k]);
+        const diff = isNaN(a) || isNaN(b) ? '－' : (b > a ? `＋${b - a}人` : b < a ? `－${a - b}人` : '変化なし');
+        rows.push(`<div class="ok-cmp-row"><span class="ok-cmp-name">${label}</span><span class="ok-cmp-val">${escapeHtml(pf[k] || '未')} → ${escapeHtml(cf[k] || '未')}</span><span class="ok-cmp-tag">${diff}</span></div>`);
+      });
+      const memo = memoLines(prev.state.okayamaMemo);
+      body.innerHTML = `<div class="ef-hint">前回の評価：${escapeHtml(pf.eval_year)}年${escapeHtml(pf.eval_month)}月${escapeHtml(pf.eval_day)}日${pf.author_org ? `（${escapeHtml(pf.author_org)}）` : ''}</div>${rows.join('')}`
+        + (memo.length ? `<div class="ok-cmp-memo"><strong>前回の申し送りメモ</strong>\n${escapeHtml(memo.join('\n'))}</div>` : '');
+    }
+
+    function compareLineForSheet(item) {
+      const prev = findPreviousSheet(item.state, item.id);
+      if (!prev) return '';
+      const pg = prev.state.groups || {}, cg = (item.state && item.state.groups) || {};
+      const texts = COMPARE_EVALS.map(([k]) => compareEval(pg[k], cg[k])[0]);
+      const n = t => texts.filter(x => x === t).length;
+      const pf = prev.state.fields || {};
+      return `<div class="ok-cmp-line">前回（${escapeHtml(pf.eval_month)}/${escapeHtml(pf.eval_day)}）比：改善${n('改善')}・悪化${n('悪化')}・変化なし${n('変化なし')}</div>`;
+    }
+
     function buildCurrentStatePayload() {
       const state = {
         fields: {},
@@ -6684,6 +6833,9 @@
       document.querySelectorAll('[data-multi].selected').forEach(el => {
         state.multis[el.dataset.multi] = true;
       });
+
+      const memo = readOkayamaMemo();
+      if (Object.keys(memo).length > 0) state.okayamaMemo = memo;
 
       return state;
     }
@@ -6742,6 +6894,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const state = JSON.parse(raw);
+        writeOkayamaMemo(state.okayamaMemo);
 
         if (state.inkColor) {
           applyInkColorUI(state.inkColor);
@@ -6823,6 +6976,7 @@
     function clearAllFields() {
       hideFloatingRichBar();
       activeSheetId = null; // 保存済みシートを空で上書きしない
+      writeOkayamaMemo(null);
       manualEvalOverrides = {};
       document.querySelectorAll('[data-field]').forEach(el => {
         setFieldContent(el, '', '');
@@ -8114,6 +8268,7 @@
       if (badge) badge.textContent = String(savedSheets.length);
       const total = document.getElementById('saved-sheets-total');
       if (total) total.textContent = String(savedSheets.length);
+      updateComparison();
       const exportAllBtn = document.getElementById('btn-export-all-csv');
       if (exportAllBtn) exportAllBtn.disabled = savedSheets.length === 0;
       const exportSafeBtn = document.getElementById('btn-export-all-csv-safe');
@@ -8146,7 +8301,8 @@
       return Object.keys(s.fields).length > 0
         || Object.keys(s.checks).length > 0
         || Object.keys(s.groups).length > 0
-        || Object.keys(s.multis).length > 0;
+        || Object.keys(s.multis).length > 0
+        || !!s.okayamaMemo;
     }
 
     function renderSheetsDrawer() {
@@ -8250,6 +8406,7 @@
               <span>保存：${escapeHtml(updated)}</span>
             </div>
             <div class="sheet-card-evals">${evalPills}</div>
+            ${compareLineForSheet(item)}
             ${actionsHtml}
           </div>
         `;
@@ -8579,6 +8736,7 @@
 
     function applySheetState(state) {
       hideFloatingRichBar();
+      writeOkayamaMemo(state && state.okayamaMemo);
       if (state && state.inkColor) {
         applyInkColorUI(state.inkColor);
       }
@@ -9030,7 +9188,8 @@
         `    Q15痛み:${g('q15') || '-'}${f('q16_num') ? `(約${f('q16_num')}人)` : ''} / Q17義歯:${g('q17') || '-'}${f('q18_num') ? `(約${f('q18_num')}人)` : ''} / Q19食事:${g('q19') || '-'}${f('q20_num') ? `(約${f('q20_num')}人)` : ''}`,
         ...(f('note_s5') ? [`    特記: ${f('note_s5').replace(/\r?\n/g, ' / ')}`] : []),
         '',
-        `■ その他の問題: ${f('other_issues') ? f('other_issues').replace(/\r?\n/g, ' / ') : '特になし'}`
+        `■ その他の問題: ${f('other_issues') ? f('other_issues').replace(/\r?\n/g, ' / ') : '特になし'}`,
+        ...memoLines(s.okayamaMemo).map(line => `■ ${line.replace(/\r?\n/g, ' / ')}`)
       ];
 
       return lines.join('\n');
@@ -9129,6 +9288,7 @@
       initInteractiveSheet();
       initEasyFormFields();
       initPhraseButtons();
+      document.querySelectorAll('[data-okayama-memo]').forEach(el => el.addEventListener('input', saveSheetState));
       loadSheetState();
       if (autoEvalEnabled && !manualEvalOverrides.eval_s5) {
         applyAutoEvalSection('eval_s5', false);
