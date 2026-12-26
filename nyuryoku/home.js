@@ -122,6 +122,9 @@
   const isDone = sheet => (readState().checked || []).includes(sheet.id) || (sheet.id !== activeSheetId && finished(sheet.state));
   const progress = sheet => (isDone(sheet) ? '書き終わり' : `途中（評価 ${rated(sheet.state)}/5）`);
 
+  /* 書き方：かんたん（1問ずつ。kantan.js）か、元と同じ画面か。初めは「かんたん」 */
+  const isEasy = () => readState().mode !== 'normal';
+
   /* 練習用の見本が入ったままか。本部に渡すファイルに混ざらないよう、自動では保存しない */
   const isPractice = state => !activeSheetId && fieldsOf(state).shelter_name === SAMPLE_NAME;
 
@@ -147,7 +150,10 @@
   function show(name) {
     hideFloatingRichBar();
     closeMobileMenu();
-    if (document.body.classList.contains('ok-edit') && !isPractice(collectSheetState())) keepCurrentSheet();
+    const wasEasy = !home.hidden && screen === 'easy';
+    if ((document.body.classList.contains('ok-edit') || wasEasy) && !isPractice(collectSheetState())) keepCurrentSheet();
+    if (wasEasy) okEasy.leave();
+    clearTimeout(timer);
     screen = name;
     document.body.classList.remove('ok-edit');
     home.hidden = false;
@@ -177,9 +183,55 @@
   /* 見本が残っていれば片付けてから、書く画面で run を行う */
   function write(run) {
     if (isPractice(collectSheetState())) clearAllFields();
+    if (isEasy()) {
+      if (run) run();
+      okEasy.start();
+      show('easy');
+      window.scrollTo(0, 0);
+      return;
+    }
     hide(true);
     if (run) run();
     window.scrollTo(0, 0); // 手順と項目の並びを最初に見せる
+  }
+
+  /* 書きもれの所を開く。key は入力欄の名前 */
+  function fix(key, selector) {
+    if (isEasy()) { okEasy.start(key); show('easy'); } else { hide(true); focusCheckTarget(selector); }
+  }
+
+  function backToWriting() {
+    if (isEasy()) { okEasy.start(); show('easy'); } else hide(true);
+  }
+
+  /* 練習。かんたんでは架空の話を読みながら1問ずつ答え、元と同じ画面では記入済みの見本を見る */
+  function practiceStart() {
+    if (!isPractice(collectSheetState()) && !keepCurrentSheet()) return;
+    if (!isEasy()) { hide(true); fillSampleData(); return; }
+    activeSheetId = null; // 保存済みシートを練習で上書きしない
+    persistActiveSheetId();
+    applySheetState({ fields: { shelter_name: SAMPLE_NAME, municipality: '〇〇市', author_name: '歯科 健一', author_org: '〇〇県歯科医師会 JDAT' }, richFields: {}, checks: {}, groups: { author_role: '1' }, multis: {}, manualOverrides: {} });
+    fillCurrentDateTime();
+    okEasy.start();
+    show('easy');
+  }
+
+  function endPractice() {
+    clearAllFields();
+    show('menu');
+  }
+
+  function modeSwitch() {
+    const box = el('div', '', 'ez-mode');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', '書き方');
+    [[true, 'かんたん', '1問ずつ案内が出る'], [false, '元と同じ画面', '1枚の表に書く']].forEach(([easy, title, sub]) => {
+      const b = button(title, () => { writeState({ mode: easy ? 'easy' : 'normal' }); render(); });
+      b.append(el('small', sub));
+      b.setAttribute('aria-pressed', String(isEasy() === easy));
+      box.append(b);
+    });
+    return box;
   }
 
   function heading(text) {
@@ -288,7 +340,7 @@
     const parts = [el('p', 'こちらは富山県歯科医師会様のプロトタイプを元にしています', 'hm-by'), el('p', '試験中です。架空のデータだけを入力してください。', 'hm-warn')];
     if (practice) {
       const box = el('div', '練習用の見本が入っています。本部に報告するファイルには入りません。', 'hm-warn');
-      box.append(button('見本を消す', () => { clearAllFields(); render(); }, 'hm-plain'));
+      box.append(button('練習を続ける', backToWriting, 'hm-plain'), button('見本を消す', () => { clearAllFields(); render(); }, 'hm-plain'));
       parts.push(box);
     }
     if (at === 5) {
@@ -315,14 +367,10 @@
     card('D24Hに写す', '見ながら入力する', () => openD24h(), !count && !practice && '記録を書くと使えます');
     card('次のチームに引き継ぐ', '全部の記録を渡す・受け取る', () => show('handover'));
     card('記入者を登録・変える', me ? me.name : '未登録', () => openAuthorDialog());
-    card('練習する', '架空の見本で試す', () => {
-      if (!practice && !keepCurrentSheet()) return;
-      hide(true);
-      fillSampleData();
-    });
+    card('練習する', isEasy() ? '架空の避難所で1問ずつ' : '架空の見本で試す', practiceStart);
 
     const title = heading(at === 5 ? '終わった手順' : '報告までの流れ');
-    body.replaceChildren(...parts, title, flow, el('h2', 'ほかにしたいこと'), grid,
+    body.replaceChildren(...parts, title, flow, el('h2', '書き方を選ぶ'), modeSwitch(), el('h2', 'ほかにしたいこと'), grid,
       button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'), sizeBox);
   }
 
@@ -369,24 +417,29 @@
 
   function renderCheck() {
     const now = collectSheetState();
-    const { issues } = analyzeSheetState(now);
+    const practice = isPractice(now);
+    let issues = analyzeSheetState(now).issues.map(it => ({ ...it, key: (it.selector.match(/data-(?:field|group)="([^"]+)"/) || [])[1] }));
+    if (isEasy()) { // かんたんでは、まだ答えていない質問を並べ、同じ内容の知らせは省く
+      const open = okEasy.open(now);
+      issues = [...open.map(([key, text]) => ({ key, text })), ...issues.filter(it => !okEasy.sectionOpen(it.key, now) && !open.some(([k]) => k === it.key || it.key === 'municipality' || it.key === 'q16_num' && k === 'q15' || it.key === 'q18_num' && k === 'q17' || it.key === 'q20_num' && k === 'q19'))];
+    }
     const parts = [stepBar(3), heading('書きもれを確かめる'), el('p', nameOf(now))];
     if (issues.length) {
       const list = el('ul', '', 'hm-list');
       issues.forEach(it => {
         const li = el('li');
-        li.append(el('span', it.text.replace('の右列「評価」が未選択です', 'の評価が未選択です')), button('書く', () => { hide(true); focusCheckTarget(it.selector); }));
+        li.append(el('span', it.text.replace('の右列「評価」が未選択です', 'の評価が未選択です')), button('書く', () => fix(it.key, it.selector)));
         list.append(li);
       });
       parts.push(el('p', `${issues.length}か所あります。分からない所は、そのままでもかまいません。`, 'hm-warn'), list);
     } else {
       parts.push(el('p', '書きもれはありません。', 'hm-box'));
     }
-    const done = button('この避難所は終わり　→ 次へ', () => {
-      if (!isPractice(now) && keepCurrentSheet() && activeSheetId) writeState({ checked: [...new Set([...(readState().checked || []), activeSheetId])] });
+    const done = practice ? button('練習を終わる（見本を消す）', endPractice, 'hm-main') : button('この避難所は終わり　→ 次へ', () => {
+      if (keepCurrentSheet() && activeSheetId) writeState({ checked: [...new Set([...(readState().checked || []), activeSheetId])] });
       show('menu');
     }, issues.length ? 'hm-plain' : 'hm-main');
-    parts.push(done, button('書く画面に戻る', () => hide(true), 'hm-plain'), backToMenu());
+    parts.push(done, button('書く画面に戻る', backToWriting, 'hm-plain'), backToMenu());
     body.replaceChildren(...parts);
   }
 
@@ -438,7 +491,7 @@
   }
 
   function render() {
-    ({ places: renderPlaces, sheets: renderSheets, check: renderCheck, send: renderSend, handover: renderHandover }[screen] || renderMenu)();
+    ({ places: renderPlaces, sheets: renderSheets, check: renderCheck, send: renderSend, handover: renderHandover, easy: okEasy.render }[screen] || renderMenu)();
   }
 
   /* 書く画面の項目の並びに、済んだ所と次に書く所の色を付ける */
@@ -459,7 +512,7 @@
   }
 
   function changed() {
-    if (home.hidden) return;
+    if (home.hidden || screen === 'easy') return; // 1問ずつの画面は、打っている途中で作り直さない
     clearTimeout(timer);
     timer = setTimeout(() => { if (!home.hidden) render(); }, 60);
   }
@@ -486,14 +539,28 @@
   const sizeBox = el('div'); // 文字の大きさのボタンは index.html の処理がここに入れる
   sizeBox.className = 'hm-size';
   body.append(sizeBox);
+  okEasy.attach({
+    body, show, isPractice, sizeBox,
+    normal(page) { // 元と同じ画面に切り替えて、同じ項目の所を開く
+      const practice = isPractice(collectSheetState());
+      okEasy.leave();
+      writeState({ mode: 'normal' });
+      if (!practice) keepCurrentSheet();
+      hide(true);
+      const card = { place: 'basic1', when: 'basic1', num: 'basic2', bd: 'basic2', info: 'basic3', author: 'basic3' }[page.type] || ['', '', '', 'sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'other'][page.s];
+      scrollToFormCard(`ef-card-${card}`);
+    }
+  });
+  const easyButton = button('1問ずつの「かんたん」で書く', () => { writeState({ mode: 'easy' }); okEasy.start(); show('easy'); }, 'hm-go');
+  easyButton.id = 'ok-easy';
   document.querySelector('.toolbar-inner').prepend(backButton);
-  document.querySelector('.ef-stack').prepend(stepBar(2), tip);
+  document.querySelector('.ef-stack').prepend(stepBar(2), tip, easyButton);
   const chips = [...document.querySelectorAll('.ef-jump-chip')];
   const cards = ['basic1', 'basic2', 'basic3', 'sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'other'].map(k => document.getElementById(`ef-card-${k}`));
   cards.forEach((c, i) => c.append(i < cards.length - 1
     ? button(`次へ：${chips[i + 1].textContent.trim()}　▼`, () => scrollToFormCard(cards[i + 1].id), 'hm-go')
     : button('書き終わった　→ 書きもれを確かめる', () => show('check'), 'hm-go')));
   document.querySelector('.ef-sticky-actions').prepend(doneButton);
-  ['pick-dialog', 'author-dialog', 'pass-dialog'].forEach(id => document.getElementById(id).addEventListener('close', changed));
+  ['pick-dialog', 'author-dialog', 'pass-dialog'].forEach(id => document.getElementById(id).addEventListener('close', () => { if (!home.hidden && screen === 'easy') okEasy.render(); else changed(); }));
   window.addEventListener('load', () => show('menu'));
 })();
