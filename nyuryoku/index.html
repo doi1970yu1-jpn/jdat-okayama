@@ -3277,32 +3277,34 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
   if (!['1', '2', '3', '4'].includes(size)) size = window.matchMedia('(max-width: 768px)').matches ? '2' : '1';
   root.dataset.okSize = size;
   document.addEventListener('DOMContentLoaded', () => {
-    const host = document.querySelector('.ef-stack, main');
-    if (!host) return;
-    const box = document.createElement('div');
-    box.className = 'ok-size';
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', '文字の大きさ');
-    const title = document.createElement('span');
-    title.textContent = '文字の大きさ';
-    box.append(title);
-    [['4', '特大'], ['3', '大'], ['2', '中'], ['1', '小']].forEach(([v, label]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.dataset.size = v;
-      b.setAttribute('aria-pressed', String(v === size));
-      b.addEventListener('click', () => {
-        root.dataset.okSize = v;
-        box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-        try { localStorage.setItem(KEY, v); } catch (e) { /* 保存できなくても表示は変わる */ }
+    // 入力画面と、最初の画面（home.js の .hm-size）の2か所に同じボタンを出す
+    [document.querySelector('.ef-stack, main'), document.querySelector('.hm-size')].filter(Boolean).forEach(host => {
+      const box = document.createElement('div');
+      box.className = 'ok-size';
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', '文字の大きさ');
+      const title = document.createElement('span');
+      title.textContent = '文字の大きさ';
+      box.append(title);
+      [['4', '特大'], ['3', '大'], ['2', '中'], ['1', '小']].forEach(([v, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.dataset.size = v;
+        b.setAttribute('aria-pressed', String(v === root.dataset.okSize));
+        b.addEventListener('click', () => {
+          root.dataset.okSize = v;
+          document.querySelectorAll('.ok-size button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.size === v)));
+          try { localStorage.setItem(KEY, v); } catch (e) { /* 保存できなくても表示は変わる */ }
+        });
+        box.append(b);
       });
-      box.append(b);
+      host.prepend(box);
     });
-    host.prepend(box);
   });
 })();
 </script>
+<link rel="stylesheet" href="../home.css">
 </head>
 <body class="show-guides">
 
@@ -4957,7 +4959,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
   <div id="pdf-guide-backdrop" onclick="if(event.target===this) closePdfGuide()" aria-hidden="true">
     <div class="pdf-guide-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-guide-title">
       <div class="drawer-header">
-        <div id="pdf-guide-title" class="drawer-title">PDF出力方法を選択（A4縦1枚）</div>
+        <div id="pdf-guide-title" class="drawer-title">印刷・PDF（A4縦1枚）</div>
         <button type="button" class="drawer-close" onclick="closePdfGuide()" title="閉じる" aria-label="閉じる">×</button>
       </div>
       <div class="pdf-guide-body">
@@ -4968,28 +4970,28 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
         <div class="pdf-option-card primary-card">
           <div class="pdf-option-title">
-            <span>1. テキスト選択可能なPDFで保存</span>
+            <span>1. 印刷する・PDFにする</span>
             <span class="pdf-option-badge sky">推奨・文字コピー可</span>
           </div>
           <div style="font-size: 11.5px; color: #cbd5e1;">
-            画像化せず、太字・下線・部分色変更を維持したまま文字の選択・コピー・検索ができるベクターPDFとして保存します。
+            紙に印刷するときも、PDFにするときもこちらです。PDFの文字は、選んでコピーできます。
           </div>
           <div class="pdf-guide-steps">
             <div>・下のボタンを押すとブラウザの印刷画面が開きます</div>
-            <div>・送信先で <strong>「PDFに保存」</strong>、詳細設定で <strong>背景のグラフィック：オン</strong> を選択してください</div>
+            <div>・PDFにするときは、送信先で <strong>「PDFに保存」</strong>、詳細設定で <strong>背景のグラフィック：オン</strong> を選択してください</div>
           </div>
-          <button type="button" class="d-btn primary" onclick="executeVectorPdfExport()">PDF保存画面を開く（テキスト選択可）</button>
+          <button type="button" class="d-btn primary" onclick="executeVectorPdfExport()">印刷の画面を開く</button>
         </div>
 
         <div class="pdf-option-card direct-card">
           <div class="pdf-option-title">
-            <span>2. 高精細・画像形式PDFを直接ダウンロード</span>
+            <span>2. 印刷の画面を使わずにPDFを保存</span>
             <span class="pdf-option-badge emerald">ワンクリック保存</span>
           </div>
           <div style="font-size: 11.5px; color: #cbd5e1;">
-            印刷画面を開かず、A4シートを高精細（約384dpi相当・ロスレス圧縮）の画像PDFに変換して端末へ直接ダウンロードします（完全オフライン処理）。
+            用紙を画像にして、PDFで端末に保存します。電波がなくても使えます。PDFの文字は、選んでコピーできません。
           </div>
-          <button type="button" id="btn-direct-img-pdf" class="d-btn emerald" onclick="exportImagePdfDirect()">高精細・画像形式PDFを直接ダウンロード</button>
+          <button type="button" id="btn-direct-img-pdf" class="d-btn emerald" onclick="exportImagePdfDirect()">PDFを保存する</button>
         </div>
       </div>
       <div class="pdf-guide-footer">
@@ -8613,7 +8615,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = originalLabel || '高精細・画像形式PDFを直接ダウンロード';
+          btn.textContent = originalLabel || 'PDFを保存する';
         }
       }
     }
@@ -8694,6 +8696,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       if (exportAllBtn) exportAllBtn.disabled = savedSheets.length === 0;
       const exportSafeBtn = document.getElementById('btn-export-all-csv-safe');
       if (exportSafeBtn) exportSafeBtn.disabled = savedSheets.length === 0;
+      if (window.okHome) okHome.changed(); // 岡山県版：最初の画面（home.js）
     }
 
     function escapeHtml(str) {
@@ -9161,11 +9164,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     }
 
     function confirmDeleteSheet(id) {
+      const wasOpen = activeSheetId === id;
       savedSheets = savedSheets.filter(s => s.id !== id);
-      if (activeSheetId === id) {
-        activeSheetId = null;
-        persistActiveSheetId();
-      }
+      if (wasOpen) clearAllFields(); // 岡山県版：画面に残すと、次に離れるときにまた保存されてしまう
       pendingDeleteId = null;
       persistSavedSheets();
       renderSheetsDrawer();
@@ -9598,6 +9599,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         const filename = buildAllSheetsFilename(noContacts ? 'まとめ氏名連絡先なし' : 'まとめ全項目', 'csv');
         downloadBlob(csvContent, 'text/csv;charset=utf-8', filename);
         showToast(`全${savedSheets.length}件のシートをCSV出力しました`);
+        if (window.okHome) okHome.sent();
         okShowHandover(filename, noContacts ? 'safe' : 'full');
       } catch (e) {
         showToast('一括CSV出力に失敗しました', true);
@@ -9784,6 +9786,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
   </script>
 <script src="../handover.js"></script>
 <script src="../d24h.js"></script>
+<script src="home.js"></script>
 <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('../sw.js').catch(() => {});

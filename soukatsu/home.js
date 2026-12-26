@@ -4,48 +4,13 @@
 (function () {
   const STATE_KEY = 'okayama_saishi_2_2_2_3_home_v1'; // 「データをすべて消去」で一緒に消える名前にしている
   const CSS = `
-    #ok-home { position: fixed; inset: 0; z-index: 130; overflow-y: auto; overscroll-behavior: contain; background: #f1f5f9; color: #0f172a; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
-    #ok-home[hidden] { display: none; }
-    #ok-home .hm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; padding: 12px 16px; background: #0b4f7d; color: #ffffff; }
-    #ok-home .hm-head b { font-size: 18px; }
-    #ok-home .hm-head a { padding: 8px 0; color: #ffffff; font-size: 15px; }
-    #ok-home .hm-body { box-sizing: border-box; max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
-    #ok-home h1, #ok-home h2 { margin: 18px 0 10px; font-size: 20px; line-height: 1.4; }
-    #ok-home h1:focus { outline: none; }
-    #ok-home p { margin: 8px 0; }
-    #ok-home .hm-box { margin: 0 0 12px; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; }
-    #ok-home .hm-sub { color: #334155; font-size: 14px; }
-    #ok-home .hm-warn { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #d97706; border-radius: 4px; background: #fffbeb; color: #78350f; font-size: 15px; font-weight: 700; }
-    #ok-home .hm-next { padding: 14px; border: 3px solid #0369a1; border-radius: 12px; background: #eff6ff; }
-    #ok-home .hm-next b { display: block; margin: 0 0 10px; font-size: 20px; line-height: 1.4; }
-    #ok-home .hm-next span { color: #0b4f7d; font-size: 14px; font-weight: 700; }
-    #ok-home button { font-family: inherit; cursor: pointer; }
-    #ok-home button:focus-visible, #ok-home a:focus-visible, #ok-back:focus-visible, .hm-foot button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
-    #ok-home .hm-main, .hm-foot .hm-main { display: block; width: 100%; min-height: 54px; padding: 10px 14px; border: 0; border-radius: 10px; background: #0369a1; color: #ffffff; font-size: 18px; font-weight: 700; }
-    #ok-home .hm-plain, .hm-foot .hm-plain { display: block; width: 100%; min-height: 48px; margin-top: 10px; padding: 8px 14px; border: 1.5px solid #64748b; border-radius: 10px; background: #ffffff; color: #0f172a; font-size: 16px; font-weight: 700; }
-    #ok-home .hm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
-    #ok-home .hm-card { min-height: 84px; padding: 12px; border: 1.5px solid #94a3b8; border-radius: 12px; background: #ffffff; color: #0f172a; text-align: left; }
-    #ok-home .hm-card b { display: block; font-size: 17px; line-height: 1.4; }
-    #ok-home .hm-card small { display: block; margin-top: 3px; color: #334155; font-size: 14px; line-height: 1.4; }
-    #ok-home .hm-card:disabled { border-style: dashed; background: #e2e8f0; color: #475569; cursor: default; }
-    #ok-home .hm-link { display: block; margin: 20px auto 0; min-height: 44px; padding: 8px; border: 0; background: none; color: #0b4f7d; font-size: 16px; text-decoration: underline; }
-    #ok-home .hm-list { margin: 8px 0 0; padding: 0; list-style: none; }
-    #ok-home .hm-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid #e2e8f0; }
-    #ok-home .hm-list button { flex-shrink: 0; min-width: 76px; min-height: 44px; border: 1.5px solid #0369a1; border-radius: 9px; background: #ffffff; color: #0369a1; font-size: 16px; font-weight: 700; }
-    #ok-home label { display: block; font-weight: 700; }
-    #ok-home input[type="text"] { display: block; box-sizing: border-box; width: 100%; margin: 4px 0 10px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; }
-    .hm-foot { flex-shrink: 0; padding: 10px 14px 14px; border-top: 1px solid #cbd5e1; background: #ffffff; }
-    .hm-foot .hm-main:empty { display: none; }
     #stats-drawer[data-view="stats"] section:nth-of-type(4), #stats-drawer[data-view="report"] section:not(:nth-of-type(4)) { display: none; }
     #stats-drawer:not([data-view]) .hm-foot { display: none; }
-    #ok-back { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 8px; background: #ffffff; color: #0b4f7d; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
     #ok-edit-tip { display: none; color: #ffffff; font-size: 14px; line-height: 1.5; }
     body.ok-edit #ok-edit-tip { display: block; }
     body.ok-edit .toolbar-left .step-badge, body.ok-edit .toolbar-right .tb-sep, body.ok-edit [aria-label="データ連携と集計"], body.ok-edit .ink-color-group,
     body.ok-edit #btn-guide, body.ok-edit #btn-clear-trigger, body.ok-edit .btn-print, body.ok-edit .btn-help { display: none !important; }
     #csv-drawer:not(.open), #sheets-drawer:not(.open), #stats-drawer:not(.open), #help-drawer:not(.open) { box-shadow: none; }
-    body.ok-home-on #toast-notice { top: 12px; right: 76px; bottom: auto; left: 12px; font-size: 15px; }
-    @media print { #ok-home { display: none !important; } }
   `;
 
   function el(tag, text, className) {
@@ -186,7 +151,7 @@
     card('表を直す', '手で書き足す・直す', () => hide(true));
 
     const title = heading('ほかにしたいこと');
-    body.replaceChildren(state, next, title, grid, button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'));
+    body.replaceChildren(el('p', 'こちらは富山県歯科医師会様のプロトタイプを元にしています', 'hm-by'), state, next, title, grid, button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'));
   }
 
   function renderImport() {
