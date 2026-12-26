@@ -2512,6 +2512,8 @@
     dialog.ok-dialog .ok-row button.main.del { background: #b91c1c; border-color: #b91c1c; }
     dialog.ok-dialog button:disabled { opacity: 0.5; cursor: default; }
     @media print { dialog.ok-dialog { display: none !important; } }
+    #ask-dialog .ok-row { flex-direction: column; }
+    #ask-dialog .ok-row button { flex: none; min-height: 52px; }
   </style>
 </head>
 <body>
@@ -2530,6 +2532,7 @@
         </div>
         <span class="step-badge" title="日本歯科医師会統一版Ver5.0（2025.11）様式準拠・完全オフライン対応">日歯統一版Ver5.0</span>
         <span class="step-badge">岡山県歯科医師会版【試験版】</span>
+        <span class="step-badge" style="white-space: normal;">こちらは富山県歯科医師会様のプロトタイプを元にしています</span>
       </div>
 
       <div class="toolbar-right">
@@ -2549,7 +2552,7 @@
             <span>📊 集計・報告</span>
           </button>
 
-          <button type="button" class="btn-sample-20" onclick="loadSample20Records()" title="動作確認・研修用の避難所アセスメントデータ（20件）を一括入力します">
+          <button type="button" class="btn-sample-20" onclick="askSample()" title="動作確認・研修用の避難所アセスメントデータ（20件）を一括入力します">
             🧪 サンプル20件
           </button>
         </div>
@@ -2581,7 +2584,7 @@
             入力ガイド: ON
           </button>
 
-          <button type="button" id="btn-clear-trigger" class="btn-sub" onclick="showClearConfirm(true)" title="2-2・2-3すべての入力内容を消去">
+          <button type="button" id="btn-clear-trigger" class="btn-sub" onclick="askClear()" title="2-2・2-3すべての入力内容を消去">
             クリア
           </button>
           <div id="clear-confirm-box" class="confirm-inline" role="region" aria-label="全消去の確認">
@@ -2984,7 +2987,7 @@
           <div class="csv-drop-sub">またはここに .csv ファイルをドラッグ＆ドロップ</div>
         </div>
         <input type="file" id="csv-file-input" accept=".csv,text/csv" multiple style="display: none;" onchange="handleCsvFileSelect(event)">
-        <button type="button" class="csv-action-btn" style="border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.18); color: #fde68a;" onclick="loadSample20Records()">
+        <button type="button" class="csv-action-btn" style="border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.18); color: #fde68a;" onclick="askSample()">
           🧪 テスト用サンプルデータ（20件）を読み込む
         </button>
       </section>
@@ -2992,7 +2995,7 @@
       <section class="csv-sec-box">
         <div class="csv-sec-title">
           <span>2. 取り込み済み避難所データ（<span id="csv-drawer-count">0</span>件）</span>
-          <button type="button" id="btn-clear-csv-records" class="csv-action-btn danger-outline" style="display: none;" onclick="clearImportedCsvRecords()">
+          <button type="button" id="btn-clear-csv-records" class="csv-action-btn danger-outline" style="display: none;" onclick="okAsk('取り込んだCSVのリストをすべて消します。', clearImportedCsvRecords)">
             リスト全消去
           </button>
         </div>
@@ -3085,10 +3088,10 @@
           <button type="button" class="csv-tool-btn" style="flex: 1 1 auto;" onclick="swapTableRowByNo(1)" title="指定した行を1つ下の行と入れ替えます">↓ 下の行と入替</button>
         </div>
         <div class="csv-sort-grid">
-          <button type="button" class="csv-tool-btn" onclick="clearTableRowByNo()" title="指定した行番号の入力内容のみを空欄にします（行は詰めません）">
+          <button type="button" class="csv-tool-btn" onclick="askRow(clearTableRowByNo, '空欄にします。')" title="指定した行番号の入力内容のみを空欄にします（行は詰めません）">
             🧹 指定行をクリア
           </button>
-          <button type="button" class="csv-tool-btn danger" onclick="deleteAndShiftTableRowByNo()" title="指定した行を削除し、それより下の行を1行ずつ上へ詰めます">
+          <button type="button" class="csv-tool-btn danger" onclick="askRow(deleteAndShiftTableRowByNo, '消して、下の行を上へ詰めます。')" title="指定した行を削除し、それより下の行を1行ずつ上へ詰めます">
             🗑️ 指定行を削除(詰める)
           </button>
         </div>
@@ -3322,6 +3325,14 @@
   <!-- 操作フィードバック用トースト通知（非印刷） -->
   <div id="toast-notice" role="status" aria-live="polite"></div>
 
+  <dialog id="ask-dialog" class="ok-dialog" aria-labelledby="ask-title" aria-describedby="ask-text">
+    <h2 id="ask-title"></h2>
+    <p id="ask-text"></p>
+    <div class="ok-row">
+      <button type="button" id="ask-yes" class="main del"></button>
+      <button type="button" id="ask-no" autofocus></button>
+    </div>
+  </dialog>
   <dialog id="wipe-dialog" class="ok-dialog" aria-labelledby="wipe-title">
     <h2 id="wipe-title">このツールのデータをすべて消去</h2>
     <p>取り込んだCSV、表の内容、保存済みの総括表を、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
@@ -3329,7 +3340,7 @@
     <label><input type="checkbox" id="wipe-check" onchange="document.getElementById('wipe-run').disabled = !this.checked">必要なデータを本部が受け取ったことを確認しました</label>
     <div class="ok-row">
       <button type="button" onclick="document.getElementById('wipe-dialog').close()">やめる</button>
-      <button type="button" id="wipe-run" class="main del" onclick="wipeAllData()" disabled>すべて消去</button>
+      <button type="button" id="wipe-run" class="main del" onclick="okAsk('この端末にある取り込んだCSVと総括表をすべて消します。元には戻せません。', wipeAllData)" disabled>すべて消去</button>
     </div>
   </dialog>
   <script>
@@ -3731,9 +3742,7 @@
       if (!hasDataOnPage(currentSheetTab, curPages)) {
         confirmRemoveLastPage();
       } else {
-        const msg = document.getElementById('page-del-confirm-msg');
-        if (msg) msg.textContent = `${curPages}頁目に入力があります。削除しますか？`;
-        showPageDeleteConfirm(true);
+        okAsk(`${curPages}頁目には入力があります。この頁を消します。`, confirmRemoveLastPage);
       }
     }
 
@@ -4065,10 +4074,41 @@
       showToast('新規の白紙シートを作成しました（保存済み一覧からいつでも過去の状態を呼び出せます）');
     }
 
+    /* 岡山県版：押し間違い防止。消す操作の前に必ず出す確認画面 */
+    function okAsk(text, onYes, opt) {
+      const d = document.getElementById('ask-dialog');
+      const o = Object.assign({ title: '本当に消去しますか？', yes: '本当に消去する', no: '消去しない' }, opt);
+      document.getElementById('ask-title').textContent = o.title;
+      document.getElementById('ask-text').textContent = text;
+      const yes = document.getElementById('ask-yes');
+      const no = document.getElementById('ask-no');
+      yes.textContent = o.yes;
+      no.textContent = o.no;
+      no.onclick = () => d.close();
+      yes.onclick = () => { d.close(); onYes(); };
+      if (!d.open) d.showModal();
+      no.focus();
+    }
+
+    function askClear() {
+      okAsk('2-2と2-3の表の内容をすべて消します。保存済みの総括表は残ります。', clearAllSummaryFields);
+    }
+
+    function askSample() {
+      if (importedCsvRecords.length === 0) { loadSample20Records(); return; }
+      okAsk('取り込み済みのCSVが、練習用のサンプルに置き換わることがあります。', loadSample20Records, { title: '本当に読み込みますか？', yes: '読み込む', no: 'やめる' });
+    }
+
     function requestDeleteSavedSheet(sheetId) {
-      pendingDeleteSheetId = sheetId;
-      renamingSheetId = null;
-      renderSavedSheetsDrawer(false);
+      const s = savedSummarySheets.find(x => x.id === sheetId);
+      if (!s) return;
+      okAsk(`保存した総括表「${s.title}」を消します。元には戻せません。`, () => confirmDeleteSavedSheet(sheetId));
+    }
+
+    function askRow(run, text) {
+      const { rowNo, targets } = getRowOpConfig();
+      if (isNaN(rowNo) || rowNo < 1 || rowNo > getMaxRowCapacityForTargets(targets)) { run(); return; } // 範囲外の案内は元の処理に任せる
+      okAsk(`No.${rowNo} の行を${text}`, run);
     }
 
     function cancelDeleteSavedSheet() {

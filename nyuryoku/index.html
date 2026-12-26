@@ -3215,6 +3215,8 @@
     .ok-cmp-tag.up { background: #dcfce7; color: #166534; }
     .ok-cmp-tag.down { background: #fee2e2; color: #991b1b; }
     .ok-cmp-memo { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f1f5f9; color: #0f172a; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #ask-dialog .ok-row { flex-direction: column; }
+    #ask-dialog .ok-row button { flex: none; min-height: 52px; }
     /* 岡山県版：事前登録（記入者・巡回先・避難所一覧） */
     .ok-btn { min-height: 44px; padding: 8px 14px; border: 1px solid #0369a1; border-radius: 9px; background: #ffffff; color: #075985; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .ok-btn.main { background: #0369a1; color: #ffffff; }
@@ -3329,10 +3331,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
           </button>
         </div>
         <div class="mobile-quick-actions" id="mobile-quick-actions">
-          <button type="button" onclick="fillSampleData()" class="btn-mobile-quick sample" title="サンプルデータを一括入力">
+          <button type="button" onclick="askSample()" class="btn-mobile-quick sample" title="サンプルデータを一括入力">
             <span>サンプル入力</span>
           </button>
-          <button type="button" onclick="showMobileClearConfirm(true)" class="btn-mobile-quick clear" title="すべての入力を消去">
+          <button type="button" onclick="askClear()" class="btn-mobile-quick clear" title="すべての入力を消去">
             <span>クリア</span>
           </button>
           <button type="button" onclick="openStep4Drawer()" class="btn-mobile-quick drawer" title="データ管理・出力">
@@ -3367,11 +3369,11 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
           入力ガイド: ON
         </button>
 
-        <button type="button" id="btn-sample" onclick="fillSampleData()" class="btn-sample" title="テスト用のサンプルデータを一括入力">
+        <button type="button" id="btn-sample" onclick="askSample()" class="btn-sample" title="テスト用のサンプルデータを一括入力">
           サンプル入力
         </button>
 
-        <button type="button" id="btn-clear-trigger" onclick="showClearConfirm(true)" class="btn-sub" title="すべての入力を消去">
+        <button type="button" id="btn-clear-trigger" onclick="askClear()" class="btn-sub" title="すべての入力を消去">
           クリア
         </button>
         <div id="clear-confirm-box" class="confirm-inline">
@@ -5035,6 +5037,14 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       <div class="ok-row"><button type="button" onclick="document.getElementById('author-dialog').close()">閉じる</button><button type="submit" class="main">登録する</button></div>
     </form>
   </dialog>
+  <dialog id="ask-dialog" class="ok-dialog" aria-labelledby="ask-title" aria-describedby="ask-text">
+    <h2 id="ask-title"></h2>
+    <p id="ask-text"></p>
+    <div class="ok-row">
+      <button type="button" id="ask-yes" class="main del"></button>
+      <button type="button" id="ask-no" autofocus></button>
+    </div>
+  </dialog>
   <dialog id="wipe-dialog" class="ok-dialog" aria-labelledby="wipe-title">
     <h2 id="wipe-title">このツールのデータをすべて消去</h2>
     <p>入力中の内容、保存済みの全避難所のシート、登録した記入者と巡回先を、この端末のブラウザから消します。<strong>元には戻せません。</strong></p>
@@ -5042,7 +5052,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     <label><input type="checkbox" id="wipe-check" onchange="document.getElementById('wipe-run').disabled = !this.checked">必要なデータを本部が受け取ったことを確認しました</label>
     <div class="ok-row">
       <button type="button" onclick="document.getElementById('wipe-dialog').close()">やめる</button>
-      <button type="button" id="wipe-run" class="main del" onclick="wipeAllData()" disabled>すべて消去</button>
+      <button type="button" id="wipe-run" class="main del" onclick="okAsk('この端末にある全避難所のシート、記入者、巡回先を消します。元には戻せません。', wipeAllData)" disabled>すべて消去</button>
     </div>
   </dialog>
   <dialog id="pass-dialog" class="ok-dialog" aria-labelledby="pass-title">
@@ -6897,7 +6907,6 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     let pickShown = [];
     let editingAuthorId = null;
     let planDeleteId = null;
-    let authorDeleteId = null;
 
     function okRead(key, empty) {
       try {
@@ -6963,7 +6972,6 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     function editAuthor(id) {
       const a = readAuthors().list.find(x => x.id === id) || {};
       editingAuthorId = a.id || null;
-      authorDeleteId = null;
       [['au-name', 'name'], ['au-org', 'org'], ['au-role', 'role'], ['au-other', 'other'], ['au-contact', 'contact']].forEach(([el, k]) => { document.getElementById(el).value = a[k] || ''; });
       document.getElementById('au-other-row').hidden = a.role !== '3';
       document.getElementById('au-err').textContent = '';
@@ -6986,12 +6994,14 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     }
 
     function deleteAuthor(id) {
-      if (authorDeleteId !== id) { authorDeleteId = id; renderAuthors(); return; }
-      const d = readAuthors();
-      d.list = d.list.filter(a => a.id !== id);
-      authorDeleteId = null;
-      if (editingAuthorId === id) editAuthor(null);
-      if (okWrite(AUTHORS_KEY, d)) renderAuthors();
+      const a = readAuthors().list.find(x => x.id === id);
+      if (!a) return;
+      okAsk(`記入者「${a.name}」の登録を消します。`, () => {
+        const d = readAuthors();
+        d.list = d.list.filter(x => x.id !== id);
+        if (editingAuthorId === id) editAuthor(null);
+        if (okWrite(AUTHORS_KEY, d)) renderAuthors();
+      });
     }
 
     function renderAuthors() {
@@ -7005,7 +7015,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       document.getElementById('plan-author').textContent = cur ? `記入者：${cur.name}` : '記入者：未登録';
       document.getElementById('author-list').innerHTML = list.map(a => `<div class="ok-item"><div class="ok-item-main"><strong>${escapeHtml(a.name)}</strong><small>${escapeHtml(a.org)}</small></div>
         <button type="button" class="ok-btn sub" onclick="editAuthor('${escapeHtml(a.id)}')">直す</button>
-        <button type="button" class="ok-btn sub" onclick="deleteAuthor('${escapeHtml(a.id)}')">${authorDeleteId === a.id ? '本当に削除' : '削除'}</button></div>`).join('');
+        <button type="button" class="ok-btn sub" onclick="deleteAuthor('${escapeHtml(a.id)}')">削除</button></div>`).join('');
     }
 
     /* 巡回先：開始後に作られた同じ避難所のシートがあれば「記入中」とみなす */
@@ -9101,9 +9111,36 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       showToast(`申し送りを読み込みました（追加${added}件・更新${updated}件・変更なし${same}件${skipped ? `・読込不可${skipped}件` : ''}）`, skipped > 0);
     }
 
+    /* 岡山県版：押し間違い防止。消す操作の前に必ず出す確認画面 */
+    function okAsk(text, onYes, opt) {
+      const d = document.getElementById('ask-dialog');
+      const o = Object.assign({ title: '本当に消去しますか？', yes: '本当に消去する', no: '消去しない' }, opt);
+      document.getElementById('ask-title').textContent = o.title;
+      document.getElementById('ask-text').textContent = text;
+      const yes = document.getElementById('ask-yes');
+      const no = document.getElementById('ask-no');
+      yes.textContent = o.yes;
+      no.textContent = o.no;
+      no.onclick = () => d.close();
+      yes.onclick = () => { d.close(); onYes(); };
+      if (!d.open) d.showModal();
+      no.focus();
+    }
+
+    function askClear() {
+      okAsk('今開いているシートの入力をすべて消します。「シート管理」に保存したシートは残ります。', clearAllFields);
+    }
+
+    function askSample() {
+      if (!hasAnyInput()) { fillSampleData(); return; }
+      okAsk('今の入力が消えて、練習用のサンプルに置き換わります。「シート管理」に保存したシートは残ります。', fillSampleData, { title: '本当に置き換えますか？', yes: '置き換える', no: 'やめる' });
+    }
+
     function requestDeleteSheet(id) {
-      pendingDeleteId = id;
-      renderSheetsDrawer();
+      const s = savedSheets.find(x => x.id === id);
+      if (!s) return;
+      const f = (s.state && s.state.fields) || {};
+      okAsk(`保存したシート「${f.shelter_name || '（名称未入力）'}」を消します。元には戻せません。`, () => confirmDeleteSheet(id));
     }
 
     function cancelDeleteSheet() {
