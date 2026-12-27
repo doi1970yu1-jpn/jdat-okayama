@@ -27,7 +27,7 @@
   const isPractice = () => { try { return !!localStorage.getItem(PRACTICE_KEY); } catch (e) { return false; } };
 
   let at = 0;
-  let ctx = null; // home.js から受け取る { body, show, normal, readState, writeState, signature, filterBox, chooseCsv, printSheet, editTable, sizeBox, renderHere }
+  let ctx = null; // home.js から受け取る { body, show, readState, writeState, signature, filterBox, chooseCsv, printSheet, editTable, sizeBox, renderHere }
   let report = { key: '', text: '' }; // 書き直した報告文。集計が変わったら作り直す
   let savedName = '';
 
@@ -458,7 +458,6 @@
     const help = el('div', '', 'ez-help');
     p.help.forEach(([t, v]) => { const d = el('div'); d.append(el('b', t), v); help.append(d); });
     const parts = [bar, count, title, help, ...BODY[p.k](st, practice)];
-    if (!practice) parts.push(button('元と同じ画面で見る', () => ctx.normal(p.k), 'hm-link'));
     parts.push(ctx.sizeBox);
 
     const last = at === PAGES.length - 1;

@@ -401,13 +401,7 @@
 
   okSum.attach({
     body, show, readState, writeState, signature, filterBox, chooseCsv, printSheet, sizeBox, renderHere,
-    editTable: () => hide(true),
-    normal(page) { // 元と同じ画面に切り替えて、同じ内容の所を開く
-      writeState({ mode: 'normal' });
-      show(page === 'import' || page === 'save' ? page : page === 'paper' ? 'print' : 'menu');
-      if (['people', 'items', 'priority'].includes(page)) openStats('stats');
-      if (page === 'report') openStats('report');
-    }
+    editTable: () => hide(true)
   });
   document.head.append(el('style', CSS));
   document.body.append(home);
