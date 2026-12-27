@@ -11,7 +11,6 @@
   const BEHIND = ['toolbar', 'easy-form-container', 'preview-auto-eval-bar', 'workspace', 'privacy-note'];
   const CSS = `
     #ok-home { z-index: 80; }
-    body.ok-home-on:not(.ok-easy) #toast-notice { top: auto; right: 12px; bottom: 16px; left: 12px; pointer-events: none; }
     #ok-home .hm-list .hm-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     #ok-home .hm-list li { flex-wrap: wrap; }
     #ok-home .hm-list li > span { flex: 1 1 9em; min-width: 0; }
@@ -408,7 +407,7 @@
       d.append(el('summary', title), ...inside);
       return d;
     };
-    heading(at === 5 ? '報告まで終わり' : '最初の画面');
+    heading(`最初の画面${at === 5 ? '（報告まで終わり）' : ''}`);
     body.replaceChildren(...parts, el('h2', at === 5 ? '終わった手順' : '報告までの流れ'), flow,
       fold('ほかにしたいこと', grid, button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link')),
       fold('書き方・文字の大きさを変える', modeSwitch(), sizeBox));

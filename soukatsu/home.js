@@ -58,9 +58,11 @@
   topLink.href = '../';
   head.append(el('b', '総括表　岡山県歯科医師会版【試験版】'), topLink);
   const body = el('div', '', 'hm-body');
-  home.append(head, body);
+  const here = el('div', '', 'hm-here'); // 今どこにいるか。どの画面でも一番上に出したままにする
+  home.append(head, here, body);
   let screen = 'menu';
   let timer = 0;
+  let hereTitle = '';
 
   /* 最初の画面が出ている間は、後ろの表とボタンをキーボードでも触れないようにする */
   function setBehind(on) {
@@ -81,7 +83,7 @@
     home.hidden = false;
     render();
     home.scrollTop = 0;
-    const title = body.querySelector('h1');
+    const title = body.querySelector('h1') || here.querySelector('h1');
     if (title) title.focus({ preventScroll: true });
     const now = body.querySelector('.hm-flow .hm-next');
     if (now) now.scrollIntoView({ block: 'nearest' });
@@ -101,19 +103,34 @@
     backButton.focus({ preventScroll: true });
   }
 
+  /* 画面の名前は、上の「今ここ」の帯に出す */
   function heading(text) {
-    const h = el('h1', text);
-    h.tabIndex = -1;
-    return h;
+    hereTitle = text;
+    return '';
   }
 
-  const backToMenu = () => button('← 最初に戻る', () => show('menu'), 'hm-plain');
+  /* 帯を描く。「かんたん」では、手順の名前と、手順を横に並べた印（bar）も受け取る */
+  function renderHere(title, name, bar) {
+    const menu = screen === 'menu';
+    const text = el('div', '', 'hm-where');
+    const h = el(title ? 'div' : 'h1', '', 'hm-title');
+    if (!title) h.tabIndex = -1;
+    h.append(el('span', '📍 今ここ', 'hm-pin'), title || hereTitle);
+    text.append(h);
+    if (name) text.append(el('div', name, 'hm-name'));
+    const row = el('div', '', 'hm-row');
+    if (!menu) row.append(button('← 最初に戻る', () => show('menu'), 'hm-back'));
+    row.append(text);
+    here.replaceChildren(row, ...(bar ? [bar] : []));
+    head.hidden = !menu;
+    here.classList.toggle('menu', menu);
+  }
 
   function openStats(view) {
     openStatsDrawer();
     const drawer = document.getElementById('stats-drawer');
     drawer.dataset.view = view;
-    document.getElementById('stats-drawer-title').textContent = view === 'report' ? '本部に報告する' : '人数と、困っている避難所';
+    document.getElementById('stats-drawer-title').textContent = `📍 今ここ：${view === 'report' ? '本部に報告する' : '集計を見る'}`;
     footMain.textContent = view === 'report' ? '' : '次へ：本部に報告する';
     document.getElementById('stats-drawer-body').scrollTop = 0;
     drawer.querySelector('.csv-drawer-close').focus({ preventScroll: true });
@@ -216,7 +233,7 @@
     card('表を直す', '手で書き足す・直す', () => hide(true));
     card('練習する', '架空の記録で試す', () => okSum.startPractice());
 
-    body.replaceChildren(...parts, heading(finished ? '終わった手順' : '報告までの流れ'), flow, el('h2', '見かたを選ぶ'), mode, el('h2', 'ほかにしたいこと'), grid,
+    body.replaceChildren(...parts, heading(`最初の画面${finished ? '（報告まで終わり）' : ''}`), el('h2', finished ? '終わった手順' : '報告までの流れ'), flow, el('h2', '見かたを選ぶ'), mode, el('h2', 'ほかにしたいこと'), grid,
       button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'), sizeBox);
   }
 
@@ -247,7 +264,7 @@
         `今入っている${n}件と総括表の内容が、次に選ぶファイルの記録に入れ替わります。残したいときは、先に「保存する・開く」で保存してください。`,
         () => chooseCsv('replace'), { title: '入れ替えますか？', yes: 'ファイルを選ぶ', no: 'やめる' }), 'hm-plain'));
     }
-    parts.push(button('練習用の見本を入れる（架空の20件）', () => askSample(), 'hm-plain'), backToMenu());
+    parts.push(button('練習用の見本を入れる（架空の20件）', () => askSample(), 'hm-plain'));
     body.replaceChildren(...parts);
   }
 
@@ -265,8 +282,7 @@
       button('両方まとめて', () => printSheet('both'), 'hm-plain'),
       el('h2', 'Excelで使う'),
       button('概観版（災歯2-3）をExcel用に保存', () => exportTable23Csv(), 'hm-plain'),
-      button('総括表（災歯2-2）をExcel用に保存', () => exportTable22Csv(), 'hm-plain'),
-      backToMenu());
+      button('総括表（災歯2-2）をExcel用に保存', () => exportTable22Csv(), 'hm-plain'));
   }
 
   function renderSave() {
@@ -312,15 +328,16 @@
       savedSummarySheets.length ? list : el('p', 'まだありません。', 'hm-sub'),
       el('h2', '別の端末とやり取りする'),
       el('p', '作ったファイルは暗号化されません。取り扱いに注意してください。', 'hm-warn'),
-      fileButton, button('ファイルから開く', importFile, 'hm-plain'), backToMenu());
+      fileButton, button('ファイルから開く', importFile, 'hm-plain'));
   }
 
   function render() {
     if (screen === 'import') renderImport();
     else if (screen === 'print') renderPrint();
     else if (screen === 'save') renderSave();
-    else if (screen === 'easy') okSum.render();
+    else if (screen === 'easy') { okSum.render(); return; } // 帯は「かんたん」の側から描く
     else renderMenu();
+    renderHere();
   }
 
   /* 集計画面の下のボタン。最初の画面から開いたときだけ出る */
@@ -330,7 +347,8 @@
 
   const backButton = button('← 最初に戻る', () => show('menu'));
   backButton.id = 'ok-back';
-  const tip = el('div', '直したいマスを押して書き込みます。自動で保存されます。');
+  const tip = el('div');
+  tip.append(el('b', '📍 今ここ：表を直す'), el('div', '直したいマスを押して書き込みます。自動で保存されます。'));
   tip.id = 'ok-edit-tip';
 
   /* index.html の元の処理から呼ばれる */
@@ -382,7 +400,7 @@
   setSize(size);
 
   okSum.attach({
-    body, show, readState, writeState, signature, filterBox, chooseCsv, printSheet, sizeBox,
+    body, show, readState, writeState, signature, filterBox, chooseCsv, printSheet, sizeBox, renderHere,
     editTable: () => hide(true),
     normal(page) { // 元と同じ画面に切り替えて、同じ内容の所を開く
       writeState({ mode: 'normal' });

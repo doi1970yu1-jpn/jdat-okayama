@@ -352,7 +352,9 @@
     const checkNumbers = () => {
       const odd = oddNumbers(p);
       alertBox.className = odd.length ? `ez-alert${odd.some(i => i.level === 'bad') ? ' bad' : ''}` : '';
+      const had = alertBox.childElementCount;
       alertBox.replaceChildren(...odd.map(i => el('p', `⚠️ ${i.text}`)));
+      if (odd.length && !had) alertBox.scrollIntoView({ block: 'nearest' }); // 小さい画面でも、出た知らせが見えるように
     };
     checkNumbers();
     parts.push(alertBox);

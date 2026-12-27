@@ -3,7 +3,7 @@
    練習は架空の記録を使う。始めるときに今の内容を控え、終わったら元に戻す */
 (function () {
   const PRACTICE_KEY = 'okayama_saishi_2_2_2_3_practice_v1'; // 「データをすべて消去」で一緒に消える名前にしている
-  const STEPS = ['取り込む', '確かめる', '集計を見る', '報告する', '残す'];
+  const STEPS = ['記録を取り込む', '中身を確かめる', '集計を見る', '本部に報告する', '用紙を出す・残す'];
   const EVALS = { eval_1: '歯科にかかれるか', eval_2: '水と場所', eval_3: '歯みがきの用具', eval_4: '歯みがき・介助', eval_5: '痛み・入れ歯・食事' };
   const PAGES = [
     { s: 0, k: 'import', t: '各班から届いた記録を選びます', help: [['何を選ぶ', '各班が送ってきたCSVファイルです。名前は「JDAT岡山_…_災歯2-1まとめ….csv」のようになっています。'], ['迷ったら', '同じファイルを2回選んでも、二重には入りません。いくつでも一度に選べます。']] },
@@ -27,7 +27,7 @@
   const isPractice = () => { try { return !!localStorage.getItem(PRACTICE_KEY); } catch (e) { return false; } };
 
   let at = 0;
-  let ctx = null; // home.js から受け取る { body, show, normal, readState, writeState, signature, filterBox, chooseCsv, printSheet, editTable, sizeBox }
+  let ctx = null; // home.js から受け取る { body, show, normal, readState, writeState, signature, filterBox, chooseCsv, printSheet, editTable, sizeBox, renderHere }
   let report = { key: '', text: '' }; // 書き直した報告文。集計が変わったら作り直す
   let savedName = '';
 
@@ -447,13 +447,17 @@
     const st = computeSummaryStats();
     if (!st.rowCount) at = 0;
     const p = PAGES[at];
-    const top = el('div', '', 'ez-top');
-    top.append(button('← 最初に戻る', () => ctx.show('menu')), el('span', practice ? '練習中（架空の記録）' : '自動で保存しています'));
+    const mine = PAGES.filter(x => x.s === p.s);
+    const bar = el('progress');
+    bar.max = PAGES.length;
+    bar.value = at + 1;
+    bar.setAttribute('aria-label', '進みぐあい');
+    const count = el('div', `この手順 ${mine.indexOf(p) + 1}/${mine.length}　全体 ${at + 1}/${PAGES.length}　自動で保存`, 'hm-sub');
     const title = el('h1', p.t, 'ez-q');
     title.tabIndex = -1;
     const help = el('div', '', 'ez-help');
     p.help.forEach(([t, v]) => { const d = el('div'); d.append(el('b', t), v); help.append(d); });
-    const parts = [top, stepBar(p.s), title, help, ...BODY[p.k](st, practice)];
+    const parts = [bar, count, title, help, ...BODY[p.k](st, practice)];
     if (!practice) parts.push(button('元と同じ画面で見る', () => ctx.normal(p.k), 'hm-link'));
     parts.push(ctx.sizeBox);
 
@@ -465,6 +469,7 @@
     nav.append(button('← 戻る', () => (at ? go(at - 1) : ctx.show('menu')), 'hm-plain'), forward);
     ctx.body.replaceChildren(...parts, nav);
     document.body.classList.add('ok-easy');
+    ctx.renderHere(STEPS[p.s], practice ? '練習中（架空の記録）' : '', stepBar(p.s));
     if (moved === true) {
       ctx.body.parentElement.scrollTop = 0;
       title.focus({ preventScroll: true });

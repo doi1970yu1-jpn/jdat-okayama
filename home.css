@@ -34,7 +34,9 @@
 .hm-foot { flex-shrink: 0; padding: 10px 14px 14px; border-top: 1px solid #cbd5e1; background: #ffffff; }
 .hm-foot .hm-main:empty { display: none; }
 #ok-back { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 8px; background: #ffffff; color: #0b4f7d; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
-body.ok-home-on #toast-notice { top: 12px; right: 76px; bottom: auto; left: 12px; font-size: 15px; }
+/* お知らせは、上の「今ここ」の帯に重ならないよう下に出す。集計の画面では、下のボタンの上に出す */
+body.ok-home-on #toast-notice { top: auto; right: 12px; bottom: 16px; left: 12px; font-size: 15px; pointer-events: none; }
+body.ok-home-on:has(#stats-drawer.open) #toast-notice { bottom: 160px; }
 /* 書く画面・表を直す画面で「最初に戻る」を常に見せる（元の hidden のままだと、上に固定されず流れて消える） */
 body.ok-edit { overflow-x: clip; }
 body.ok-edit #toast-notice { bottom: 96px; }
@@ -61,7 +63,9 @@ body.ok-edit #toast-notice { bottom: 96px; }
 #ok-home .hm-flow .done > .hm-no { left: 9px; top: 5px; width: 26px; height: 26px; }
 #ok-home .hm-flow .done b { font-size: 16px; }
 #ok-home .hm-finish { margin-top: 12px; }
-/* 今どこにいるか（入力の全画面で、上に出したままにする） */
+/* 途中へ動かすとき、上の帯と下のボタンに隠れないようにする */
+#ok-home:has(.hm-here) { scroll-padding: calc(125px * var(--okz, 1)) 0 calc(80px * var(--okz, 1)); }
+/* 今どこにいるか（入力と総括表の全画面で、上に出したままにする） */
 #ok-home .hm-here { position: sticky; top: 0; z-index: 3; zoom: var(--okz, 1); padding: 8px 14px; border-bottom: 3px solid #0369a1; background: #ffffff; box-shadow: 0 2px 6px rgba(15, 23, 42, .12); }
 #ok-home .hm-here.menu { padding: 6px 14px; }
 #ok-home .hm-row { display: flex; align-items: center; gap: 12px; max-width: 760px; margin: 0 auto; }
@@ -79,6 +83,7 @@ body.ok-edit #toast-notice { bottom: 96px; }
 #ok-home .hm-here .hm-bar .hm-no { width: auto; height: auto; border: 0; background: none; font-size: 14px; }
 #ok-home .hm-here .hm-bar .hm-no.done { color: #15803d; }
 #ok-home .hm-here .hm-bar .hm-no.now { color: #ffffff; font-size: 15px; }
+body.ok-easy #ok-home .hm-here + .hm-body { padding-top: 10px; }
 #ok-home .hm-more { margin: 14px 0 0; padding: 0 14px; border: 1.5px solid #94a3b8; border-radius: 12px; background: #ffffff; }
 #ok-home .hm-more[open] { padding-bottom: 14px; }
 #ok-home .hm-more .ok-size { margin-top: 12px; }
