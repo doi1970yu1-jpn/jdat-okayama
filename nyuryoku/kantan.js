@@ -83,6 +83,10 @@
     return filled(f[p.k]);
   }
 
+  /* この質問の数に関わる、おかしい人数の知らせ（kensa.js）。全体の人数の質問では、ほかの数との食い違いも出す */
+  const numberKey = p => (p.type === 'bd' ? `${p.k}_num` : p.type === 'info' ? 'info_evac_count' : p.num || p.k);
+  const oddNumbers = p => (['num', 'bd', 'pick', 'info'].includes(p.type) ? okNumbers.ofSheet(state()).filter(i => p.k === 'evacuee_total' || i.keys.includes(numberKey(p))) : []);
+
   let at = 0;
   let onlyOpen = false; // 「書きもれを確かめる」から来たときは、まだの質問だけを回る
   let moving = 0;
@@ -104,7 +108,13 @@
     render(true);
   }
 
+  /* おかしい人数があれば、進む前に一度確かめる。止めはしない */
   function next() {
+    const odd = oddNumbers(PAGES[at]);
+    if (odd.length) ctx.askNumbers(odd, () => { const i = ctx.body.querySelector('.ez-num input'); if (i) i.focus(); }, move); else move();
+  }
+
+  function move() {
     if (!onlyOpen) return at + 1 < PAGES.length ? go(at + 1) : ctx.show('check');
     const s = state();
     const i = PAGES.findIndex((p, n) => n > at && !isAnswered(p, s));
@@ -338,6 +348,15 @@
     const h = help(p);
     if (h) parts.push(h);
     parts.push(...BODY[p.type](p, s, practice));
+    const alertBox = el('div');
+    alertBox.setAttribute('aria-live', 'polite');
+    const checkNumbers = () => {
+      const odd = oddNumbers(p);
+      alertBox.className = odd.length ? `ez-alert${odd.some(i => i.level === 'bad') ? ' bad' : ''}` : '';
+      alertBox.replaceChildren(...odd.map(i => el('p', `⚠️ ${i.text}`)));
+    };
+    checkNumbers();
+    parts.push(alertBox);
     if (practice && p.model && isAnswered(p, s)) parts.push(el('div', answerText(p, s).replace('約', '') === modelText(p).replace('約', '') ? `見本と同じです：${modelText(p)}` : `見本の答え：${modelText(p)}`, 'ez-ok'));
     if (p.urgent) parts.push(el('p', '息苦しい、声が出しにくい、つばを飲み込めない、口が開かず首や口の底まで腫れている、血が止まらない方がいたら、すぐ医療チーム・救急へ。', 'hm-warn'));
     const before = !onlyOpen && at > 0 && answerText(PAGES[at - 1], s);
@@ -355,7 +374,9 @@
     label();
     nav.append(button(onlyOpen ? '一覧へ' : '← 戻る', back, 'hm-plain'), forward);
     ctx.body.replaceChildren(...parts, nav);
-    ctx.body.oninput = label;
+    const box = ctx.body.querySelector('.ez-num');
+    if (box) box.after(alertBox); // 知らせは、数の欄のすぐ下に出す
+    ctx.body.oninput = () => { label(); checkNumbers(); };
     document.body.classList.add('ok-easy');
     if (moved === true) {
       ctx.body.parentElement.scrollTop = 0;
@@ -372,7 +393,7 @@
       onlyOpen = !!key;
       const open = PAGES.findIndex(p => !isAnswered(p, s));
       const begun = PAGES.some(p => ['num', 'bd', 'pick', 'info'].includes(p.type) && isAnswered(p, s));
-      at = key ? Math.max(0, PAGES.findIndex(p => p.k === key || p.ev === key || p.num === key || `${p.k}_unit` === key || (p.type === 'place' && key === 'municipality'))) : !begun ? 0 : open === -1 ? 0 : open;
+      at = key ? Math.max(0, PAGES.findIndex(p => p.k === key || p.ev === key || p.num === key || `${p.k}_unit` === key || (p.type === 'bd' && `${p.k}_num` === key) || (p.type === 'info' && key === 'info_evac_count') || (p.type === 'place' && key === 'municipality'))) : !begun ? 0 : open === -1 ? 0 : open;
     },
     /* まだ答えていない質問。[入力欄の名前, 質問] */
     open(s) { return PAGES.filter(p => !isAnswered(p, s)).map(p => [p.k, p.t]); },

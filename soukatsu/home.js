@@ -167,6 +167,8 @@
       if (step[4]) box.append(button(step[4], step[5], 'hm-plain'));
     };
     const parts = [el('p', 'こちらは富山県歯科医師会様のプロトタイプを元にしています', 'hm-by'), state];
+    const odd = has ? okSum.oddPlaces() : [];
+    if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい避難所が${odd.length}か所あります（${odd.slice(0, 5).join('、')}${odd.length > 5 ? 'ほか' : ''}）。`, 'hm-warn'), button('人数を確かめる', () => openEasy('check'), 'hm-plain'));
     if (finished) {
       const next = el('div', '', 'hm-next hm-finish');
       next.append(el('b', '✓ 報告まで終わりました'), el('p', step[1]));

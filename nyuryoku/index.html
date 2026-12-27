@@ -7725,6 +7725,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         }
       });
 
+      // 岡山県版：明らかにおかしい人数（kensa.js）
+      okNumbers.ofSheet(state).forEach(i => issues.push({ level: 'warn', text: `⚠️ ${i.text}`, selector: `[data-field="${i.key}"]`, number: i }));
+
       const supplyItems = [
         { q: 'q3', label: '歯磨き用の水' },
         { q: 'q4', label: '歯磨き等の場所' },
@@ -9137,7 +9140,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const no = document.getElementById('ask-no');
       yes.textContent = o.yes;
       no.textContent = o.no;
-      no.onclick = () => d.close();
+      no.onclick = () => { d.close(); if (o.onNo) o.onNo(); };
       yes.onclick = () => { d.close(); onYes(); };
       if (!d.open) d.showModal();
       no.focus();
@@ -9785,6 +9788,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       openFromLink();
     };
   </script>
+<script src="../kensa.js" data-key="okayama_saishi_2_1_num_ok_v1"></script>
 <script src="../handover.js"></script>
 <script src="../d24h.js"></script>
 <script src="kantan.js"></script>

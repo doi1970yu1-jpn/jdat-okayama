@@ -115,6 +115,15 @@ body.ok-easy #toast-notice { top: auto; right: 12px; bottom: 100px; left: 12px; 
 #ok-home .ez-mode button { flex: 1; min-height: 58px; padding: 6px 8px; border: 2px solid #64748b; border-radius: 10px; background: #ffffff; color: #0f172a; font-size: 16px; font-weight: 700; line-height: 1.35; }
 #ok-home .ez-mode button small { display: block; color: #334155; font-size: 14px; font-weight: 400; }
 #ok-home .ez-mode button[aria-pressed="true"] { border-color: #0369a1; background: #dbeafe; }
+/* 人数の確認：消去の確認と見分けられるよう、「直す」を青で目立たせる */
+#ask-dialog.ask-num #ask-text { white-space: pre-line; }
+#ask-dialog.ask-num #ask-no { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+#ask-dialog.ask-num #ask-yes { background: #ffffff; border: 1.5px solid #64748b; color: #0f172a; }
+#ok-home .ez-alert { margin: 12px 0; padding: 10px 14px; border: 2px solid #b45309; border-radius: 10px; background: #fffbeb; color: #78350f; font-weight: 700; }
+#ok-home .ez-alert.bad { border-color: #b91c1c; background: #fef2f2; color: #7f1d1d; }
+#ok-home .ez-alert p { margin: 0; }
+#ok-home .ez-alert p + p { margin-top: 6px; }
+#ok-home .ez-card .ez-alert { margin: 8px 0; }
 #ok-home .ez-card { margin: 0 0 10px; padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; }
 #ok-home .ez-card.bad { border-color: #b91c1c; }
 #ok-home .ez-card b { display: block; font-size: 17px; }

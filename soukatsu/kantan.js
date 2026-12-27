@@ -8,7 +8,7 @@
   const PAGES = [
     { s: 0, k: 'import', t: '各班から届いた記録を選びます', help: [['何を選ぶ', '各班が送ってきたCSVファイルです。名前は「JDAT岡山_…_災歯2-1まとめ….csv」のようになっています。'], ['迷ったら', '同じファイルを2回選んでも、二重には入りません。いくつでも一度に選べます。']] },
     { s: 1, k: 'list', t: '行った避難所は、全部そろっていますか？', help: [['すること', '各班の予定と見比べて、届いていない避難所がないか確かめます。'], ['足りないとき', '「戻る」を押して、ファイルを追加します。']] },
-    { s: 1, k: 'check', t: '気になる所を確かめます', help: [['すること', '人数の書きもれなどを、自動で探しました。記録を書いた班に聞いて、分かれば入れてください。'], ['分からないとき', 'そのままでも進めます。空の人数は、足し算に入りません。']] },
+    { s: 1, k: 'check', t: '気になる所を確かめます', help: [['すること', '人数の書きもれや、多すぎる人数などを、自動で探しました。記録を書いた班に聞いて、分かれば入れてください。'], ['分からないとき', 'そのままでも進めます。空の人数は、足し算に入りません。']] },
     { s: 1, k: 'period', t: '市町村と期間は、これでよいですか？', help: [['迷ったら', '取り込んだ記録から自動で入っています。違うときだけ直してください。']] },
     { s: 1, k: 'author', t: 'この総括表をまとめた人はだれですか？', help: [['気をつけて', '記録の1件目の記入者の名前が、自動で入ることがあります。まとめた方の名前に直してください。']] },
     { s: 2, k: 'people', t: '人数を見ます', help: [['見かた', '同じ避難所を何度も調べたときは、いちばん新しい記録だけを足しています。']] },
@@ -42,8 +42,16 @@
     e.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
+  const COLS = { evacuee_total: 'evacuee_count', bd_a_num: 'hr_a', bd_b_num: 'hr_b', bd_c_num: 'hr_c', bd_d_num: 'hr_d', q16_num: 'q16', q18_num: 'q18', q20_num: 'q20' };
+
   function putNumber(row, col, value) {
     setCell('2-2', row, col, value);
+    if (col.startsWith('hr_')) { // 災歯2-3では、内訳が1つの欄にまとまっている
+      const r = collectSummaryState().rows22[row] || {};
+      const rec = {};
+      ['a', 'b', 'c', 'd'].forEach(k => { const v = r[`hr_${k}`] || ''; rec[`bd_${k}_num`] = v === '不明' ? '' : v; rec[`bd_${k}_unit`] = v === '不明' ? v : /%/.test(v) ? '%' : '人'; });
+      setCell('2-3', row, 'high_risk', formatCombinedHighRisk23(rec));
+    }
     if (col === 'evacuee_count') setCell('2-3', row, col, value ? `${value}人` : '');
   }
 
@@ -62,7 +70,19 @@
     if (fixes) getFilteredCsvRecords().forEach((rec, i) => Object.entries(fixes[rec.id] || {}).forEach(([col, v]) => { if (v) putNumber(i + 1, col, v); }));
   }
 
-  /* 集計に使う行のうち、人数や評価が抜けている所 */
+  /* その行の、おかしい人数の知らせ（kensa.js）。人数が「約」なら、名簿ではなくそのとき居た人数 */
+  function oddNumbers(row) {
+    const { rows22, rows23 } = collectSummaryState();
+    const a = rows22[row] || {};
+    const b = rows23[row] || {};
+    const n = String(a.evacuee_count || b.evacuee_count || '');
+    const v = { [n.startsWith('約') ? 'present_count' : 'evacuee_total']: n };
+    Object.entries(COLS).forEach(([k, col]) => { if (k !== 'evacuee_total') v[k] = a[col]; });
+    const place = [a.shelter_name || b.shelter_name, a.eval_md || b.eval_md].join(' ');
+    return okNumbers.open(place, v).map(i => ({ ...i, place, values: v }));
+  }
+
+  /* 集計に使う行のうち、人数や評価が抜けている所と、人数がおかしい所 */
   function findGaps() {
     const { rows22, rows23 } = collectSummaryState();
     const st = computeSummaryStats();
@@ -81,11 +101,41 @@
       [['q15', 'q16', '痛みのある方'], ['q17', 'q18', '入れ歯をなくした・壊れた方'], ['q19', 'q20', '食べにくい・飲み込みにくい方']].forEach(([q, num, label]) => {
         if (a[q] === 'a' && !filled(a[num])) add(`${label}が「ある」ですが、人数がありません。`, num);
       });
+      oddNumbers(r).forEach(i => gaps.push({ row: r, name, title: name || `${r}行目`, text: i.text, odd: i }));
       const none = Object.keys(EVALS).filter(k => !filled(b[k]));
       if (none.length) add(`評価（◎〜－）がない項目：${none.map(k => EVALS[k]).join('、')}`);
     });
     st.unsureRows.forEach(o => gaps.push({ row: o.rowNo, name: o.name, title: o.name || `${o.rowNo}行目`, text: `同じ避難所の記録がいくつかあり、どれが新しいか決めにくくなっています。${o.rowNo}行目を新しいものとして数えています。評価した日を班に聞いてください。` }));
-    return gaps;
+    return gaps.sort((x, y) => !!y.odd - !!x.odd);
+  }
+
+  /* おかしい人数の1件。直すと、その場で調べ直す */
+  function oddCard(g) {
+    const c = card(g.title);
+    c.style.marginTop = '10px';
+    const box = el('div');
+    box.setAttribute('role', 'status');
+    const accept = button('この数で合っている', () => { okNumbers.accept(g.odd.place, g.odd); done('✓ 合っていると確かめました'); }, 'hm-plain');
+    const done = text => { box.className = 'ez-ok'; box.textContent = text; accept.hidden = true; };
+    const look = () => {
+      const left = oddNumbers(g.row).filter(i => i.key === g.odd.key || i.keys.some(k => g.odd.keys.includes(k)));
+      if (!left.length) { done('✓ 直りました'); return; }
+      g.odd = left[0];
+      box.className = `ez-alert${g.odd.level === 'bad' ? ' bad' : ''}`;
+      box.textContent = `⚠️ ${g.odd.text}`;
+      accept.hidden = g.odd.level === 'bad';
+    };
+    c.append(box);
+    const total = 'present_count' in g.odd.values ? 'present_count' : 'evacuee_total';
+    [...new Set([total, ...g.odd.keys])].forEach(k => {
+      const col = COLS[k] || 'evacuee_count';
+      const old = String(g.odd.values[k] || '');
+      const unit = /[%％]/.test(old) ? '%' : '';
+      c.append(input(`${okNumbers.labels[k]}（${unit || '人'}）`, digits(old), v => { fixNumber(g.row, g.name, col, v && `${k === 'present_count' ? '約' : ''}${v}${unit}`); look(); }, true));
+    });
+    c.append(accept);
+    look();
+    return c;
   }
 
   function input(label, value, onInput, num) {
@@ -179,6 +229,7 @@
       const parts = [el('p', `${gaps.length}か所あります。`, 'hm-warn')];
       if (practice) parts.push(say('班に電話すると、「公民館の名簿は92人でした」「武道場の痛い方は2人です」と教えてくれました。下に入れてみましょう。'));
       gaps.forEach(g => {
+        if (g.odd) { parts.push(oddCard(g)); return; }
         const c = card(g.title, '', g.text);
         c.style.marginTop = '10px';
         if (g.col) {
@@ -194,7 +245,7 @@
         }
         parts.push(c);
       });
-      if (!practice && gaps.some(g => !g.col)) parts.push(button('総括表を開いて直す', ctx.editTable, 'hm-plain'));
+      if (!practice && gaps.some(g => !g.col && !g.odd)) parts.push(button('総括表を開いて直す', ctx.editTable, 'hm-plain'));
       return parts;
     },
     period(st) {
@@ -279,7 +330,9 @@
       ul.style.cssText = 'margin:4px 0;padding-left:1.4em';
       ['市町村、期間、作成者は合っていますか', '避難所の数は合っていますか', '避難者の氏名など、個人が分かる文は入っていませんか'].forEach(t => ul.append(el('li', t)));
       look.append(el('b', '渡す前に見る所'), ul);
+      const odd = findGaps().filter(g => g.odd);
       const parts = [look, text];
+      if (odd.length) parts.unshift(el('p', `⚠️ 人数を確かめたい所が、${odd.length}か所残っています（${[...new Set(odd.map(g => g.title))].join('、')}）。`, 'hm-warn'), button('人数を確かめる', () => go(PAGES.findIndex(p => p.k === 'check')), 'hm-plain'));
       if (report.text !== key) parts.push(button('書き直す前の文に戻す', () => { report.text = key; render(); }, 'hm-plain'));
       if (practice) return [...parts, say('本番では、ここに「コピー」と「保存」のボタンが出ます。練習では渡さずに「次へ」を押してください。')];
       const send = run => async () => {
@@ -420,6 +473,7 @@
 
   window.okSum = {
     attach(c) { ctx = c; },
+    oddPlaces: () => [...new Set(findGaps().filter(g => g.odd).map(g => g.title))],
     render, isPractice, startPractice, endPractice, applyFixes,
     start(key) { at = Math.max(0, PAGES.findIndex(p => p.k === key)); },
     leave() { document.body.classList.remove('ok-easy'); }

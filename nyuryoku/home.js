@@ -171,6 +171,33 @@
     if (isEasy()) { okEasy.start(key); show('easy'); } else { hide(true); focusCheckTarget(selector); }
   }
 
+  /* おかしい人数の知らせ。「直す」か、「この数で合っている」（ありえない組み合わせは「あとで確かめる」）を選ぶ */
+  const askDialog = document.getElementById('ask-dialog');
+  askDialog.addEventListener('close', () => askDialog.classList.remove('ask-num'));
+  function askNumbers(list, onFix, onGo) {
+    const bad = list.some(i => i.level === 'bad');
+    okAsk(`${list.map(i => i.text).join('\n')}\n打ち間違いがないか、確かめてください。`, () => {
+      if (!bad) acceptNumbers(list);
+      onGo();
+    }, { title: '⚠️ 人数を確かめてください', yes: bad ? 'あとで確かめる' : 'この数で合っている', no: '直す', onNo: onFix });
+    askDialog.classList.add('ask-num');
+  }
+
+  function acceptNumbers(list) {
+    const place = okNumbers.placeOf(fieldsOf(collectSheetState()));
+    list.forEach(i => okNumbers.accept(place, i));
+  }
+
+  /* 元と同じ画面では、人数の欄を離れたときと、単位（人・％）を選んだときに調べる */
+  function checkTyped(target, key) {
+    if (!home.hidden || !okNumbers.labels[key]) return;
+    setTimeout(() => {
+      if (document.querySelector('dialog[open]')) return;
+      const odd = okNumbers.ofSheet(collectSheetState()).filter(i => key === 'evacuee_total' || i.keys.includes(key));
+      if (odd.length) askNumbers(odd, () => target.focus(), () => {});
+    }, 0);
+  }
+
   function backToWriting() {
     if (isEasy()) { okEasy.start(); show('easy'); } else hide(true);
   }
@@ -394,12 +421,16 @@
       const open = okEasy.open(now);
       issues = [...open.map(([key, text]) => ({ key, text })), ...issues.filter(it => !okEasy.sectionOpen(it.key, now) && !open.some(([k]) => k === it.key || it.key === 'municipality' || it.key === 'q16_num' && k === 'q15' || it.key === 'q18_num' && k === 'q17' || it.key === 'q20_num' && k === 'q19'))];
     }
-    const parts = [stepBar(3), heading('書きもれを確かめる'), el('p', nameOf(now))];
+    issues.sort((a, b) => !!b.number - !!a.number); // 人数の知らせを先に出す
+    const parts = [stepBar(3), heading('書きもれと人数を確かめる'), el('p', nameOf(now))];
     if (issues.length) {
       const list = el('ul', '', 'hm-list');
       issues.forEach(it => {
         const li = el('li');
-        li.append(el('span', it.text.replace('の右列「評価」が未選択です', 'の評価が未選択です')), button('書く', () => fix(it.key, it.selector)));
+        const buttons = el('div', '', 'hm-acts');
+        if (it.number && it.number.level === 'ask') buttons.append(button('合っている', () => { acceptNumbers([it.number]); render(); }, 'hm-gray'));
+        buttons.append(button(it.number ? '直す' : '書く', () => fix(it.key, it.selector)));
+        li.append(el('span', it.text.replace('の右列「評価」が未選択です', 'の評価が未選択です')), buttons);
         list.append(li);
       });
       parts.push(el('p', `${issues.length}か所あります。分からない所は、そのままでもかまいません。`, 'hm-warn'), list);
@@ -427,6 +458,8 @@
     const how = el('ol');
     ['下のボタンで、書いた記録を全部まとめたファイル（CSV）を作る', '出てくる「本部への渡し方」のとおりに、本部へ渡す', '最初の画面に戻り、「本部に渡した」を押す'].forEach(t => how.append(el('li', t)));
     const parts = [stepBar(4), heading('本部に報告する'), how];
+    const odd = savedSheets.filter(s => okNumbers.ofSheet(s.state).length);
+    if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい記録が${odd.length}件あります（${odd.map(s => nameOf(s.state)).join('、')}）。`, 'hm-warn'), button('記録を開いて確かめる', () => show('list'), 'hm-plain'));
     if (half) parts.push(el('p', `書きかけの記録が${half}件あります。そのままでも渡せます。`, 'hm-warn'));
     parts.push(button('ファイルを作る（氏名・連絡先なし）', () => exportAll(true), 'hm-main'),
       el('p', '特記事項などの文章はそのまま入ります。', 'hm-sub'),
@@ -511,7 +544,7 @@
   sizeBox.className = 'hm-size';
   body.append(sizeBox);
   okEasy.attach({
-    body, show, isPractice, sizeBox,
+    body, show, isPractice, sizeBox, askNumbers,
     normal(page) { // 元と同じ画面に切り替えて、同じ項目の所を開く
       const practice = isPractice(collectSheetState());
       okEasy.leave();
@@ -533,6 +566,11 @@
     : button('書き終わった　→ 書きもれを確かめる', () => show('check'), 'hm-go')));
   document.querySelector('.ef-sticky-actions').prepend(doneButton);
   ['pick-dialog', 'author-dialog', 'pass-dialog'].forEach(id => document.getElementById(id).addEventListener('close', () => { if (!home.hidden && screen === 'easy') okEasy.render(); else changed(); }));
+  document.addEventListener('change', e => { if (e.target.dataset) checkTyped(e.target, e.target.dataset.efField || e.target.dataset.field); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-ef-group^="bd_"], [data-group^="bd_"]');
+    if (b) checkTyped(b, (b.dataset.efGroup || b.dataset.group).replace('_unit', '_num'));
+  });
   window.addEventListener('load', () => {
     show('menu');
     // 「使い方・練習モード」のページから、練習を直接始める（?open=practice）
