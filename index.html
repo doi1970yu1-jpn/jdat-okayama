@@ -72,7 +72,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <a class="b" style="background:#c3e6b8" href="tsukaikata/"><img src="chara-tsukaikata.png" alt=""><span>使い方・練習モード<small>読んで、架空の記録で試せます</small></span></a>
 <a class="b" style="background:#fbd3da" href="hayami/"><img src="chara-hayami.png" alt=""><span>避難所巡回の手引き<small>感染対策・接し方・薬と持病（監修前の案）</small></span></a>
 <a class="b" style="background:#d3dbe5" href="soukatsu/"><img src="chara-soukatsu.png" alt=""><span>総括表の自動集計<small>CSVを取り込んで集計（パソコン向き）</small></span></a>
-<div class="hs"><p><strong>ホーム画面に置くと、アプリのように開けます</strong></p><p>iPhone（Safari）：共有ボタン →「ホーム画面に追加」</p><p>Android（Chrome）：右上の「︙」→「ホーム画面に追加」</p><p>置いた後は、いつもアイコンから開いてください。開き方を変えると、入力が別の場所に保存されることがあります。</p></div>
+<div class="hs"><p><strong>ホーム画面に置くと、アプリのように開けます</strong></p><div data-okikata=""></div><p>置いた後は、いつもアイコンから開いてください。開き方を変えると、入力が別の場所に保存されることがあります。</p></div>
 <p>入力した内容は、お使いの端末の中だけに保存されます。電波のある場所で一度開いておくと、圏外でも起動できます。</p>
 <p>富山県歯科医師会が作成したツールをもとにしています。</p></main>
-<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
+<script src="okikata.js"></script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
