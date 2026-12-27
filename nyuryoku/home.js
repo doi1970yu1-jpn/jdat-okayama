@@ -659,16 +659,7 @@
   sizeBox.className = 'hm-size';
   body.append(sizeBox);
   okEasy.attach({
-    body, show, isPractice, sizeBox, askNumbers, renderHere,
-    normal(page) { // 元と同じ画面に切り替えて、同じ項目の所を開く
-      const practice = isPractice(collectSheetState());
-      okEasy.leave();
-      writeState({ mode: 'normal' });
-      if (!practice) keepCurrentSheet();
-      hide(true);
-      const card = { place: 'basic1', when: 'basic1', num: 'basic2', bd: 'basic2', info: 'basic3', author: 'basic3' }[page.type] || ['', '', '', 'sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'other'][page.s];
-      scrollToFormCard(`ef-card-${card}`);
-    }
+    body, show, isPractice, sizeBox, askNumbers, renderHere
   });
   const easyButton = button('1問ずつの「かんたん」で書く', () => { writeState({ mode: 'easy' }); okEasy.start(); show('easy'); }, 'hm-go');
   easyButton.id = 'ok-easy';

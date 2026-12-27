@@ -91,6 +91,11 @@ body.ok-easy #ok-home .hm-here + .hm-body { padding-top: 10px; }
 #ok-home .hm-more .hm-card { min-height: 64px; padding: 8px 10px; }
 #ok-home .hm-more .hm-link { margin-top: 10px; }
 #ok-home .ez-top b { font-size: 17px; }
+#ok-home .ez-top .ez-look { padding: 4px 12px; border: 1.5px solid #0369a1; border-radius: 22px; background: #ffffff; color: #075985; text-decoration: none; }
+#ok-home .ez-jump small { display: block; color: #334155; font-size: 14px; font-weight: 400; }
+#ok-home .ez-jump .yet { border: 2px dashed #b45309; background: #fffbeb; }
+#ok-home .ez-jump .yet b { color: #92400e; }
+#ok-home .ez-jump .ez-ok { margin: 0; }
 #ok-home .hm-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; width: 100%; margin: 12px 0 0; padding: 10px 14px; border: 2px solid #15803d; border-radius: 12px; background: #f0fdf4; color: #0f172a; text-align: left; }
 #ok-home .hm-saved b { flex: 1 1 60%; font-size: 18px; }
 #ok-home .hm-saved small { order: 1; width: 100%; font-size: 14px; }

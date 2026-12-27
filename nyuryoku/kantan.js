@@ -90,7 +90,8 @@
   let at = 0;
   let onlyOpen = false; // 「書きもれを確かめる」から来たときは、まだの質問だけを回る
   let moving = 0;
-  let ctx = null; // home.js から受け取る { body, show, normal, isPractice, sizeBox }
+  let listing = false; // 「記入を見る」を開いている間
+  let ctx = null; // home.js から受け取る { body, show, isPractice, sizeBox, askNumbers, renderHere }
 
   const optionText = b => b.textContent.trim().replace(/^[a-ex]\d?[.\s]\s*/, '');
   const options = key => [...document.querySelectorAll(`#easy-form-container [data-ef-group="${key}"]`)].map(b => [b.dataset.efVal, optionText(b)]);
@@ -312,33 +313,52 @@
     return options(p.k).find(([v]) => v === p.model)[1] + (p.modelNum ? `・約${p.modelNum}人` : '');
   }
 
-  function jumpList(s) {
-    const d = el('details');
-    d.append(el('summary', '質問の一覧（別の質問へ移る）'));
-    const list = el('div', '', 'ez-jump');
-    PAGES.forEach((p, i) => {
-      if (!i || PAGES[i - 1].s !== p.s) list.append(el('h2', `${p.s + 1}　${SECTIONS[p.s]}`));
-      const a = answerText(p, s);
-      list.append(button(`${p.type === 'note' ? '' : isAnswered(p, s) ? '✓ ' : 'まだ　'}${p.t}${a ? `　→ ${a}` : ''}`, () => go(i)));
+  /* ここまでに書いた内容を、1枚で見る。押した質問へ移れる */
+  function renderList() {
+    clearTimeout(moving);
+    const s = state();
+    const left = PAGES.filter(p => !isAnswered(p, s)).length;
+    const title = el('h1', 'ここまでの記入', 'ez-q');
+    title.tabIndex = -1;
+    const parts = [title, el('p', left ? `あと${left}問あります。直したい所や、まだの所を押すと、その質問へ移ります。` : '全部の質問に答えました。直したい所を押すと、その質問へ移ります。')];
+    let i = 0;
+    window.okEasy.answers(s).forEach(([name, rows, mark, meaning], n) => {
+      const list = el('div', '', 'ez-jump');
+      list.append(el('h2', `${n + 1}　${name}`));
+      rows.forEach(([form, answer, free]) => {
+        const at0 = i++;
+        const done = isAnswered(PAGES[at0], s);
+        const b = button('', () => { listing = false; go(at0); }, done ? '' : 'yet');
+        b.append(el('small', form), el('b', filled(answer) ? answer : free ? 'なし' : 'まだ'));
+        if (!done && filled(answer)) b.append(el('small', '人数がまだです'));
+        list.append(b);
+      });
+      if (mark) list.append(el('p', `評価　${mark}　${meaning || 'まだ付いていません'}`, 'ez-ok'));
+      parts.push(list);
     });
-    d.append(list);
-    return d;
+    const nav = el('div', '', 'ez-nav');
+    nav.append(button('← 質問に戻る', () => { listing = false; render(true); }, 'hm-main'));
+    ctx.body.replaceChildren(...parts, nav);
+    ctx.body.oninput = null;
+    document.body.classList.add('ok-easy');
+    ctx.renderHere();
   }
 
   function render(moved) {
+    if (listing) { renderList(); return; }
     const s = state();
     const p = PAGES[at];
     const practice = ctx.isPractice(s);
     const mine = PAGES.filter(x => x.s === p.s);
     const top = el('div', '', 'ez-top');
-    top.append(el('b', `${p.s + 1}　${SECTIONS[p.s]}`), el('span', practice ? '練習中（本部には送られません）' : '自動で保存しています'));
+    top.append(el('b', `${p.s + 1}　${SECTIONS[p.s]}`), button('📋 記入を見る', () => { listing = true; render(); ctx.body.parentElement.scrollTop = 0; ctx.body.querySelector('h1').focus({ preventScroll: true }); }, 'ez-look'));
     const bar = el('progress');
     bar.max = PAGES.length;
     bar.value = at + 1;
     bar.setAttribute('aria-label', '進みぐあい');
     const title = el('h1', p.t, 'ez-q');
     title.tabIndex = -1;
-    const parts = [top, bar, el('div', `この区分 ${mine.indexOf(p) + 1}/${mine.length}問目　全体 ${at + 1}/${PAGES.length}問目`, 'hm-sub'), title, el('p', `用紙の項目：${p.form}`, 'ez-form')];
+    const parts = [top, bar, el('div', `この区分 ${mine.indexOf(p) + 1}/${mine.length}　全体 ${at + 1}/${PAGES.length}問　${practice ? '練習中（本部には送られません）' : '自動で保存'}`, 'hm-sub'), title, el('p', `用紙の項目：${p.form}`, 'ez-form')];
     if (practice && p.say) {
       const say = el('div', '', 'ez-say');
       say.append(el('b', '練習：こんな様子だったとします（架空）'), p.say);
@@ -362,7 +382,7 @@
     if (p.urgent) parts.push(el('p', '息苦しい、声が出しにくい、つばを飲み込めない、口が開かず首や口の底まで腫れている、血が止まらない方がいたら、すぐ医療チーム・救急へ。', 'hm-warn'));
     const before = !onlyOpen && at > 0 && answerText(PAGES[at - 1], s);
     if (before) parts.push(el('p', `前の答え：${PAGES[at - 1].form.replace(/・\d+\. 人数$/, '')} → ${before}（違うときは「戻る」）`, 'hm-sub'));
-    parts.push(jumpList(s), button('元と同じ画面（1枚の表）で書く', () => ctx.normal(p), 'hm-link'), ctx.sizeBox);
+    parts.push(ctx.sizeBox);
     const nav = el('div', '', 'ez-nav');
     const last = at === PAGES.length - 1;
     const forward = button('', next, 'hm-main');
@@ -392,6 +412,7 @@
     /* 書き始めは最初の質問から、続きは最初の「まだ」の質問から。key があれば、その質問から */
     start(key) {
       useAutoEval();
+      listing = false;
       const s = state();
       onlyOpen = !!key;
       const open = PAGES.findIndex(p => !isAnswered(p, s));
