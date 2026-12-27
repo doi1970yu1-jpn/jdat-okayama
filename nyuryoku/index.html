@@ -5027,6 +5027,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       <button type="button" class="ok-btn" onclick="pickManual()">この避難所を使う</button>
     </details>
     <p class="ok-src" id="pick-src"></p>
+    <details class="ok-src" id="pick-credit"><summary>出典・電話番号について</summary><p>避難所は、国土地理院「指定避難所データ」（<span id="pick-date"></span>取得）を加工して作成。</p><p>電話番号は「おかやまオープンデータカタログ」（https://www.okayama-opendata.jp/）の避難場所・公共施設などの一覧を加工して作成。主に2022年の施設の番号で、変わっていることがあります。番号が入らない避難所もあります。</p></details>
     <div class="ok-row"><button type="button" onclick="document.getElementById('pick-dialog').close()">閉じる</button></div>
   </dialog>
   <dialog id="author-dialog" class="ok-dialog ok-wide" aria-labelledby="author-title">
@@ -7105,7 +7106,8 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       // 以前のシートがあれば、変わりにくい避難所の連絡先だけ引き継ぐ
       const key = sheetPlaceKey({ fields });
       const old = savedSheets.filter(x => sheetPlaceKey(x.state) === key).sort((a, b) => (sheetDateKey(b.state) || 0) - (sheetDateKey(a.state) || 0))[0];
-      if (old && old.state.fields.shelter_contact) fields.shelter_contact = old.state.fields.shelter_contact;
+      const tel = (old && old.state.fields.shelter_contact) || okShelterTel(it.name, it.muni);
+      if (tel) fields.shelter_contact = tel;
       activeSheetId = null;
       persistActiveSheetId();
       applySheetState({ fields, richFields: {}, checks: {}, groups: {}, multis: {}, manualOverrides: {} });
@@ -7117,6 +7119,14 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       renderSheetsDrawer();
       scrollToFormCard('ef-card-basic1');
       showToast(`「${it.name}」を始めました${readAuthors().current ? '' : '（記入者は未登録です）'}`);
+    }
+
+    /* 公開資料にある、避難所の電話番号。同じ名前の避難所で番号が分かれるときは出さない */
+    function okShelterTel(name, muni) {
+      const data = window.OKAYAMA_SHELTERS;
+      if (!data || !name || !muni) return '';
+      const tels = new Set(data.rows.filter(r => okNorm(r[1]) === okNorm(name) && okNorm(data.munis[r[0]]) === okNorm(muni)).map(r => r[6] || ''));
+      return tels.size === 1 ? [...tels][0] : '';
     }
 
     /* 避難所を選ぶ画面 */
@@ -7132,8 +7142,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       document.getElementById('pick-new-muni').value = '';
       document.getElementById('pick-err').textContent = '';
       document.getElementById('pick-manual').open = !data;
+      document.getElementById('pick-date').textContent = data ? data.date : '';
+      document.getElementById('pick-credit').hidden = !data;
       document.getElementById('pick-src').textContent = data
-        ? `${data.date}に取得した国土地理院「指定避難所データ」を加工して作成。市町村が指定した避難所の一覧で、今開いているかどうかは分かりません。最新でない場合や載っていない避難所もあります。必ず本部や市町村に確認してください。`
+        ? '市町村が指定した避難所の一覧です。今開いているかは分かりません。載っていない避難所もあります。必ず本部や市町村に確認してください。'
         : '避難所の一覧を読み込めませんでした。手で入力してください。';
       renderPick();
       document.getElementById('pick-dialog').showModal();
@@ -7219,9 +7231,14 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         document.getElementById('pick-list').scrollTop = top;
         return;
       }
-      okSetFields({ shelter_name: name, municipality: muni });
+      // 手で書いた連絡先は残す。空のときと、前の避難所の番号が自動で入っていたときだけ入れ替える
+      const now = buildCurrentStatePayload().fields;
+      const old = String(now.shelter_contact || '').trim();
+      const auto = !old || old === okShelterTel(now.shelter_name, now.municipality);
+      const tel = okShelterTel(name, muni);
+      okSetFields({ shelter_name: name, municipality: muni, ...(auto ? { shelter_contact: tel } : {}) });
       document.getElementById('pick-dialog').close();
-      showToast(`「${name}」（${muni}）を入れました`);
+      showToast(`「${name}」（${muni}）${auto && tel ? 'と電話番号' : ''}を入れました`);
     }
 
     /* LINEのメニューなどから、目的の画面を直接開く（?open=plan / ?open=author） */

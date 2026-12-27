@@ -171,7 +171,10 @@
       const d = el('details');
       d.open = !known;
       d.append(el('summary', known ? '名前や市町村を直す' : '一覧にないときは、手で書く'), input('shelter_name', '避難所の名前'), input('municipality', '市町村'));
-      return [box, d, input('shelter_contact', '避難所の連絡先（分かるときだけ）')];
+      const tel = okShelterTel(f.shelter_name, f.municipality);
+      const parts = [box, d, input('shelter_contact', '避難所の連絡先（分かるときだけ）')];
+      if (tel && String(f.shelter_contact || '').trim() === tel) parts.push(el('p', '公開されている施設の電話番号を、自動で入れました。古いことがあります。違うときは直してください。'));
+      return parts;
     },
     when(p, s) {
       const f = s.fields;
