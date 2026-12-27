@@ -6173,6 +6173,24 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       }
     }
 
+    /* 岡山県版：「かんたん」では自動評価を必ず使う（ON/OFFのボタンは元と同じ画面にしかなく、切ったまま残るため）。
+       空いている評価だけを埋め、手で選んだ評価と、すでにある評価は変えない */
+    function useAutoEval() {
+      if (!autoEvalEnabled) {
+        autoEvalEnabled = true;
+        persistAutoEvalPref();
+      }
+      const groups = () => buildCurrentStatePayload().groups;
+      const empty = Object.keys(AUTO_EVAL_COMPUTERS).filter(k => !groups()[k]);
+      empty.forEach(k => { if (!manualEvalOverrides[k]) applyAutoEvalSection(k, false); });
+      updateAutoEvalBadgesUI();
+      const now = groups();
+      if (empty.some(k => now[k])) {
+        saveSheetState();
+        syncSheetToEasyForm(true);
+      }
+    }
+
     function resetEvalToAuto(evalGroup) {
       delete manualEvalOverrides[evalGroup];
       if (!autoEvalEnabled) {

@@ -277,14 +277,13 @@
     const v = s.groups[p.ev];
     const manual = !!manualEvalOverrides[p.ev];
     const row = el('div', '', 'ez-mark');
-    row.append(el('strong', v || '？'), el('span', v ? MARKS[p.ev][v] : autoEvalEnabled ? '前の質問に答えると、自動で出ます' : '自動の評価が切れています。下から選んでください'));
-    box.append(el('b', v && !manual && autoEvalEnabled ? 'この区分の評価（答えから自動で付きました）' : 'この区分の評価'), row);
+    row.append(el('strong', v || '？'), el('span', v ? MARKS[p.ev][v] : '前の質問に答えると、自動で出ます'));
+    box.append(el('b', v && !manual ? 'この区分の評価（答えから自動で付きました）' : 'この区分の評価'), row);
     const d = el('details');
-    d.open = !v && !autoEvalEnabled;
     const list = el('div', '', 'ez-opts');
     Object.entries(MARKS[p.ev]).forEach(([m, t]) => list.append(opt(`${m}　${t}`, v === m, () => { choose(p.ev, m); render(); })));
     d.append(el('summary', '実際と違うときは、評価を変える'), list);
-    if (manual || !autoEvalEnabled) d.append(button('自動の評価に戻す', () => { resetEvalToAuto(p.ev); render(); }, 'hm-plain'));
+    if (manual) d.append(button('自動の評価に戻す', () => { resetEvalToAuto(p.ev); render(); }, 'hm-plain'));
     box.append(d);
     return box;
   }
@@ -389,6 +388,7 @@
     render,
     /* 書き始めは最初の質問から、続きは最初の「まだ」の質問から。key があれば、その質問から */
     start(key) {
+      useAutoEval();
       const s = state();
       onlyOpen = !!key;
       const open = PAGES.findIndex(p => !isAnswered(p, s));
