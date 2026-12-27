@@ -3,6 +3,7 @@
    level: 'bad' は、ありえない組み合わせ（合計より多いなど）。'ask' は、ありうるが確かめたい数 */
 (function () {
   const HALF = 0.5; // この割合以上なら確かめる（75歳以上の方は、半数を超える避難所が珍しくないため、全員のときだけ）
+  const SMALL = 10; // この人数より少ない避難所では、半数以上・全員の確認は出さない（1人の違いで割合が大きく変わるため）
   const MANY = 2000; // この人数以上なら、けたの間違いがないか確かめる
   const PARTS = [
     ['bd_a_num', '小学校に入る前のお子さん', HALF], ['bd_b_num', '妊娠中の方', HALF], ['bd_c_num', '75歳以上の方', 1], ['bd_d_num', '障がいや介護の必要な方', HALF],
@@ -33,6 +34,7 @@
     const heard = toNumber(v.info_evac_count);
     if (base && heard > Math.max(total || 0, present || 0)) add('ask', 'info_evac_count', `話を聞いた人数（${show(heard)}人）が、${who}（${show(base)}人）より多くなっています。`);
 
+    const small = base !== null && base < SMALL;
     const people = {};
     let percent = false;
     PARTS.forEach(([key, label, limit]) => {
@@ -42,7 +44,7 @@
       if (units[key] === '%' || /[%％]/.test(v[key])) {
         percent = true;
         if (n > 100) add('bad', key, `${label}が、${show(n)}％になっています。100％を超えています。`);
-        else if (n >= limit * 100) add('ask', key, `${label}が、${n}％になっています。${n === 100 ? '全員です。' : '半数以上です。'}`);
+        else if (!small && n >= limit * 100) add('ask', key, `${label}が、${n}％になっています。${n === 100 ? '全員です。' : '半数以上です。'}`);
         if (n <= 100 && base) people[key] = base * n / 100;
         return;
       }
@@ -50,6 +52,7 @@
       if (n > base) add(total !== null ? 'bad' : 'ask', key, `${label}（${show(n)}人）が、${who}（${show(base)}人）より多くなっています。`);
       else {
         people[key] = n;
+        if (small) return;
         if (n && n === base) add('ask', key, `${label}が${show(n)}人で、${who}の全員になっています。`);
         else if (n && n >= base * limit) add('ask', key, `${label}が${show(n)}人で、${who}（${show(base)}人）の半数以上になっています。`);
       }
