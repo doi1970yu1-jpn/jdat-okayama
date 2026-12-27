@@ -397,6 +397,24 @@
     },
     /* まだ答えていない質問。[入力欄の名前, 質問] */
     open(s) { return PAGES.filter(p => !isAnswered(p, s)).map(p => [p.k, p.t]); },
+    /* 書いた記録を読むための一覧。[区分, [[項目, 答え（なければ空）]], 評価の記号, 評価の意味] */
+    answers(s) {
+      const f = s.fields;
+      const c = s.checks || {};
+      const more = {
+        place: () => [f.shelter_name, f.municipality, f.shelter_contact].filter(filled).join('　'),
+        when: p => (isAnswered(p, s) ? `${f.eval_year}年${f.eval_month}月${f.eval_day}日${filled(f.eval_hour) ? ` ${s.groups.ampm === 'PM' ? '午後' : '午前'}${f.eval_hour}時${f.eval_min || '0'}分ごろ` : ''}` : ''),
+        info: () => [['責任者等', f.info_manager], ['避難者等', filled(f.info_evac_count) ? `約${f.info_evac_count}人` : ''], ['現場の観察'], ['支援活動等'], ['その他', f.info_other]].filter((x, i) => c[`info_${i + 1}`]).map(([t, v]) => (filled(v) ? `${t}（${v}）` : t)).join('、'),
+        author: () => [f.author_name, f.author_org].filter(filled).join('　'),
+        note: p => f[p.k] || ''
+      };
+      return SECTIONS.map((name, i) => {
+        const pages = PAGES.filter(p => p.s === i);
+        const ev = (pages.find(p => p.ev) || {}).ev;
+        const mark = ev && s.groups[ev];
+        return [name, pages.map(p => [p.form, more[p.type] ? more[p.type](p) : answerText(p, s), p.type === 'note']), ev ? mark || '？' : '', mark ? MARKS[ev][mark] : ''];
+      });
+    },
     sectionOpen(ev, s) { const n = PAGES.find(p => p.ev === ev); return !!n && PAGES.some(p => p.s === n.s && !isAnswered(p, s)); },
     leave() { document.body.classList.remove('ok-easy'); clearTimeout(moving); ctx.body.oninput = null; }
   };

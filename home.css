@@ -61,6 +61,20 @@ body.ok-edit #toast-notice { bottom: 96px; }
 #ok-home .hm-flow .done > .hm-no { left: 9px; top: 5px; width: 26px; height: 26px; }
 #ok-home .hm-flow .done b { font-size: 16px; }
 #ok-home .hm-finish { margin-top: 12px; }
+#ok-home .hm-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; width: 100%; margin: 12px 0 0; padding: 10px 14px; border: 2px solid #15803d; border-radius: 12px; background: #f0fdf4; color: #0f172a; text-align: left; }
+#ok-home .hm-saved b { flex: 1 1 60%; font-size: 18px; }
+#ok-home .hm-saved small { order: 1; width: 100%; font-size: 14px; }
+#ok-home .hm-saved span { color: #0b4f7d; font-size: 16px; font-weight: 700; }
+#ok-home .hm-box details { margin: 4px 0 0; }
+#ok-home .hm-box ul { margin: 0; padding-left: 1.3em; }
+#ok-home .hm-view { margin: 0 0 12px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; }
+#ok-home .hm-view dt { padding: 8px 14px 0; color: #334155; font-size: 14px; }
+#ok-home .hm-view dd { margin: 0; padding: 0 14px 8px; border-bottom: 1px solid #e2e8f0; font-size: 17px; font-weight: 700; white-space: pre-line; }
+#ok-home .hm-view dd:last-child { border-bottom: 0; }
+#ok-home .hm-view .none { color: #92400e; }
+#ok-home .hm-view .mark { font-size: 20px; }
+#ok-home .hm-list button.hm-look { order: -1; flex: 1 1 100%; min-height: 50px; background: #0369a1; color: #ffffff; }
+#ok-home .hm-finish + .hm-box, #ok-home .hm-list + .hm-box { margin-top: 14px; }
 /* 今どの手順か（各画面の上に横に並べる） */
 .hm-bar { display: flex; align-items: flex-start; justify-content: space-between; margin: 0 0 12px; padding: 9px 8px 7px; border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff; color: #334155; list-style: none; }
 .hm-bar li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; line-height: 1.4; }

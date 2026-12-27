@@ -109,6 +109,7 @@
   const body = el('div', '', 'hm-body');
   home.append(head, body);
   let screen = 'menu';
+  let viewId = null; // 「記録を見る」で開いている記録
   let timer = 0;
   let chipTimer = 0;
 
@@ -311,7 +312,7 @@
     const notes = [
       me ? me.name : at > 0 ? '未登録（あとで登録できます）' : '',
       plan.length ? `行く避難所${plan.length}か所` : '',
-      count ? `書いた記録${count}件${left ? `・あと${left}か所` : ''}` : '',
+      count ? `保存した記録${count}件${left ? `・あと${left}か所` : ''}` : '',
       at <= 3 ? '3と4を、避難所ごとにくり返します' : '',
       at === 5 ? `報告済み　${saved.sentAt}` : ''
     ];
@@ -348,6 +349,12 @@
       parts.push(box);
     }
 
+    if (savedSheets.length) {
+      const box = button('', () => show('sheets'), 'hm-saved');
+      box.append(el('b', `📁 保存した記録　${savedSheets.length}件`), el('small', `最後の保存 ${savedTime(lastSaved())}　この端末の中`), el('span', '見る ›'));
+      parts.push(box);
+    }
+
     const grid = el('div', '', 'hm-grid');
     const card = (title, sub, onClick, off) => {
       const c = button('', onClick, 'hm-card');
@@ -358,7 +365,7 @@
     const none = !count && '記録を書くと使えます';
     const noCur = !cur && !practice && '避難所を開くと使えます';
     card('避難所を選ぶ', '行く所を決めて書き始める', () => show('places'));
-    card('書いた記録を見る・直す', 'もう一度評価するときも', () => show('sheets'), none);
+    card('保存した記録を見る・直す', 'もう一度評価するときも', () => show('sheets'), none);
     card('書きもれを確かめる', nameOf(now), () => show('check'), noCur);
     card('本部に報告する', '集計用のファイルを作る', () => show('send'), none);
     card('印刷・PDF', nameOf(now), () => handlePdfExportClick(), noCur);
@@ -396,21 +403,90 @@
       }, 'hm-plain'), backToMenu());
   }
 
+  const savedTime = s => {
+    const d = new Date(s.updatedAt);
+    return isNaN(d) ? '不明' : `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  const lastSaved = () => savedSheets.reduce((a, s) => (s.updatedAt > a.updatedAt ? s : a));
+
+  /* 記録がどこにあるか。開き方が違うと別の保存場所になるので、今の開き方も出す */
+  function whereBox() {
+    const icon = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const from = icon ? 'ホーム画面のアイコン' : /\bLine\//i.test(navigator.userAgent) ? 'LINEの中の画面' : 'SafariやChromeなどの画面';
+    const box = el('div', '', 'hm-box');
+    box.append(el('b', '保存している場所：この端末の中'), el('div', '「保存した記録」から、いつでも見られます。本部へは、自動では送られません。写真やファイルのアプリには出ません。'));
+    const d = el('details');
+    const list = el('ul');
+    [`今は「${from}」から開いています。次も同じ開き方をしてください。開き方を変えると、保存場所が別になり、記録が見えません。`,
+      '別のスマホやタブレットからは見えません。渡すときは「次のチームに引き継ぐ」を使います。',
+      'SafariやChromeのデータ、ホーム画面のアイコンを消すと、記録も消えることがあります。'].forEach(t => list.append(el('li', t)));
+    d.append(el('summary', '記録が見当たらないとき'), list);
+    box.append(d);
+    return box;
+  }
+
+  /* 本当に端末に書き込まれたかを、読み直して確かめる */
+  function isStored(sheet) {
+    try { return JSON.parse(localStorage.getItem(SAVED_SHEETS_KEY)).some(s => s.id === sheet.id && s.updatedAt === sheet.updatedAt); } catch (e) { return false; }
+  }
+
+  /* 1か所書き終わったとき。保存できたことと、どこにあるかを見せてから次へ進む */
+  function renderSaved() {
+    const s = savedSheets.find(x => x.id === activeSheetId);
+    if (!s) { screen = 'menu'; renderMenu(); return; }
+    const box = el('div', '', 'hm-next hm-finish');
+    box.append(el('b', '✓ 保存しました'), el('div', nameOf(s.state)), el('div', `${savedTime(s)} に保存　全部で${savedSheets.length}件`),
+      button('この記録を見る', () => view(s.id), 'hm-plain'));
+    const step = nextStep(collectSheetState(), readState(), readPlan());
+    const parts = [heading('この避難所は終わりました'), box, whereBox(), el('h2', '次にすること')];
+    if (step[1]) parts.push(el('p', step[1]));
+    parts.push(button(step[2], step[3], 'hm-main'));
+    if (step[4]) parts.push(button(step[4], step[5], 'hm-plain'));
+    body.replaceChildren(...parts, backToMenu());
+  }
+
+  function view(id) {
+    viewId = id;
+    show('view');
+  }
+
+  /* 保存した記録を、書き換えずに読む */
+  function renderView() {
+    const s = savedSheets.find(x => x.id === viewId);
+    if (!s) { screen = 'sheets'; renderSheets(); return; }
+    const parts = [heading(nameOf(s.state)), el('p', `✓ この端末に保存済み（${savedTime(s)}）　${progress(s)}`, 'hm-box')];
+    okEasy.answers(s.state).forEach(([name, rows, mark, meaning]) => {
+      parts.push(el('h2', name));
+      const list = el('dl', '', 'hm-view');
+      rows.forEach(([q, a, free]) => {
+        const none = !String(a).trim();
+        list.append(el('dt', q), el('dd', none ? (free ? 'なし' : 'まだ書いていません') : a, none && !free ? 'none' : ''));
+      });
+      if (mark) list.append(el('dt', '評価'), el('dd', `${mark}　${meaning || 'まだ付いていません'}`, meaning ? 'mark' : 'none'));
+      parts.push(list);
+    });
+    parts.push(button('直す', () => write(() => switchToSheet(s.id)), 'hm-main'),
+      button('用紙の形で見る・印刷・PDF', () => { if (isPractice(collectSheetState())) clearAllFields(); switchToSheet(s.id); handlePdfExportClick(); }, 'hm-plain'),
+      button('保存した記録の一覧へ', () => show('sheets'), 'hm-plain'), backToMenu());
+    body.replaceChildren(...parts);
+  }
+
   function renderSheets() {
     if (hasAnyInput() && !activeSheetId && !isPractice(collectSheetState())) keepCurrentSheet();
     const list = el('ul', '', 'hm-list');
     savedSheets.forEach(s => {
       const f = fieldsOf(s.state);
       const day = f.eval_month && f.eval_day ? `${f.eval_month}/${f.eval_day}` : '日付なし';
-      list.append(row(nameOf(s.state), `${f.municipality || '市町村が未記入'}　${day}　${progress(s)}`, [
+      list.append(row(nameOf(s.state), `${f.municipality || '市町村が未記入'}　評価日 ${day}　${progress(s)}　保存 ${savedTime(s)}`, [
         button('消す', () => okAsk(`「${nameOf(s.state)}」の記録を消します。元には戻せません。`, () => { confirmDeleteSheet(s.id); render(); }), 'hm-gray'),
         button('もう一度評価', () => write(() => { reevaluateSheet(s.id); fillAuthor(true); }), 'hm-gray'),
-        button('開く', () => write(() => switchToSheet(s.id)))
+        button('直す', () => write(() => switchToSheet(s.id)), 'hm-gray'),
+        button('この記録を見る', () => view(s.id), 'hm-look')
       ]));
     });
-    body.replaceChildren(heading(`書いた記録（${savedSheets.length}件）`),
+    body.replaceChildren(heading(`保存した記録（${savedSheets.length}件）`),
       el('p', '同じ避難所に後日また行ったときは「もう一度評価」を押してください。前の記録は残ります。'),
-      savedSheets.length ? list : el('p', 'まだありません。', 'hm-sub'), backToMenu());
+      savedSheets.length ? list : el('p', 'まだありません。', 'hm-sub'), whereBox(), backToMenu());
   }
 
   function renderCheck() {
@@ -438,9 +514,14 @@
       parts.push(el('p', '書きもれはありません。', 'hm-box'));
     }
     const done = practice ? button('練習を終わる（見本を消す）', endPractice, 'hm-main') : button('この避難所は終わり　→ 次へ', () => {
-      if (keepCurrentSheet() && activeSheetId) writeState({ checked: [...new Set([...(readState().checked || []), activeSheetId])] });
-      show('menu');
+      if (!keepCurrentSheet() || !activeSheetId || !isStored(savedSheets.find(s => s.id === activeSheetId))) {
+        okAsk('この端末に保存できませんでした。記録を消さずに、「本部に報告する」でファイルを作って残してください。', () => show('send'), { title: '⚠️ 保存できていません', yes: 'ファイルを作る', no: 'この画面に戻る' });
+        return;
+      }
+      writeState({ checked: [...new Set([...(readState().checked || []), activeSheetId])] });
+      show('saved');
     }, issues.length ? 'hm-plain' : 'hm-main');
+    if (practice) parts.push(el('p', '練習の記録は残りません。本番では、最初の画面の「保存した記録」に入ります。', 'hm-sub'));
     parts.push(done, button('書く画面に戻る', backToWriting, 'hm-plain'), backToMenu());
     body.replaceChildren(...parts);
   }
@@ -459,7 +540,7 @@
     ['下のボタンで、書いた記録を全部まとめたファイル（CSV）を作る', '出てくる「本部への渡し方」のとおりに、本部へ渡す', '最初の画面に戻り、「本部に渡した」を押す'].forEach(t => how.append(el('li', t)));
     const parts = [stepBar(4), heading('本部に報告する'), how];
     const odd = savedSheets.filter(s => okNumbers.ofSheet(s.state).length);
-    if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい記録が${odd.length}件あります（${odd.map(s => nameOf(s.state)).join('、')}）。`, 'hm-warn'), button('記録を開いて確かめる', () => show('list'), 'hm-plain'));
+    if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい記録が${odd.length}件あります（${odd.map(s => nameOf(s.state)).join('、')}）。`, 'hm-warn'), button('記録を開いて確かめる', () => show('sheets'), 'hm-plain'));
     if (half) parts.push(el('p', `書きかけの記録が${half}件あります。そのままでも渡せます。`, 'hm-warn'));
     parts.push(button('ファイルを作る（氏名・連絡先なし）', () => exportAll(true), 'hm-main'),
       el('p', '特記事項などの文章はそのまま入ります。', 'hm-sub'),
@@ -495,7 +576,7 @@
   }
 
   function render() {
-    ({ places: renderPlaces, sheets: renderSheets, check: renderCheck, send: renderSend, handover: renderHandover, easy: okEasy.render }[screen] || renderMenu)();
+    ({ places: renderPlaces, sheets: renderSheets, saved: renderSaved, view: renderView, check: renderCheck, send: renderSend, handover: renderHandover, easy: okEasy.render }[screen] || renderMenu)();
   }
 
   /* 書く画面の項目の並びに、済んだ所と次に書く所の色を付ける */
@@ -573,11 +654,12 @@
   });
   window.addEventListener('load', () => {
     show('menu');
-    // 「使い方・練習モード」のページから、練習を直接始める（?open=practice）
+    // 「使い方・練習モード」のページから、練習を直接始める（?open=practice）。トップページからは、保存した記録を開く（?open=records）
     const url = new URL(location.href);
-    if (url.searchParams.get('open') !== 'practice') return;
+    const open = url.searchParams.get('open');
+    if (!['practice', 'records'].includes(open)) return;
     url.searchParams.delete('open'); // 再読み込みのたびに始まらないよう、印を消しておく
     try { history.replaceState(null, '', url); } catch (e) { /* 消せなくても動作に影響しない */ }
-    practiceStart();
+    if (open === 'records') show('sheets'); else practiceStart();
   });
 })();
