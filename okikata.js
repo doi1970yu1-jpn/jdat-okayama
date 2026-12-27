@@ -9,6 +9,8 @@
   const ring = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${RED}" stroke-width="4.5"/>`;
   /* スマホの形。中身は page（白い画面に、文の代わりの線） */
   const phone = inner => svg(150, 230, `<rect x="5" y="3" width="140" height="224" rx="20" fill="#1e293b"/><rect x="11" y="9" width="128" height="212" rx="15" fill="#ffffff"/>${inner}`);
+  /* iPadの形。縁の幅だけ変え、中の位置はスマホの絵とそろえる */
+  const tablet = inner => svg(150, 230, `<rect x="1" y="1" width="148" height="228" rx="12" fill="#1e293b"/><rect x="9" y="9" width="132" height="212" rx="5" fill="#ffffff"/>${inner}`);
   const text = [[70, 80], [86, 96], [102, 64], [118, 88]].map(([y, w]) => `<rect x="24" y="${y}" width="${w}" height="7" rx="3.5" fill="#cbd5e1"/>`).join('');
   const label = (x, y, t, size = 11) => `<text x="${x}" y="${y}" font-size="${size}" font-weight="700" fill="#1e293b" font-family="sans-serif">${t}</text>`;
   const menu = (y, rows) => `<rect x="18" y="${y}" width="114" height="${rows.length * 30 + 6}" rx="10" fill="#f8fafc" stroke="#94a3b8"/>` + rows.map(([mark, t, on], i) => {
@@ -33,7 +35,13 @@
       [phone(addTop(`<rect x="98" y="35" width="31" height="19" rx="9.5" fill="#0369a1"/><text x="113.5" y="48" font-size="10" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">追加</text><rect x="94" y="31" width="39" height="27" rx="12" fill="none" stroke="${RED}" stroke-width="3.5"/><text x="26" y="118" font-size="7.5" fill="#1e293b" font-family="sans-serif">Webアプリとして開く</text><rect x="104" y="109" width="22" height="13" rx="6.5" fill="#22c55e"/><circle cx="119.5" cy="115.5" r="5" fill="#fff"/>`)), '右上の「<b>追加</b>」を押す', '「Webアプリとして開く」が出たら、緑色（オン）にしておく'],
       [phone(home + icon(base)), 'ホーム画面にできた「<b>JDAT岡山</b>」を押して開く', '次からは、いつもこの絵から開きます']
     ]],
-    android: ['Androidの方', 'Chrome（赤・黄・緑の丸い絵のアプリ）で開いてから始めます。', [
+    ipad: ['iPadの方', 'Safari（青い方位磁石の絵のアプリ）で開いてから始めます。', [
+      [tablet(`<rect x="38" y="20" width="58" height="20" rx="10" fill="#e2e8f0"/><rect x="48" y="27" width="38" height="6" rx="3" fill="#94a3b8"/>${shareMark(117, 31, 0.62)}${ring(117, 30, 14)}${text}`), `画面の<b>上</b>にある ${inline(shareMark(17, 18, 0.95))} を押す`, '四角から上へ矢印が出ている絵です。多くは右上にあります'],
+      [tablet(menu(48, [[none, ''], [none, ''], [plus, 'ホーム画面に追加', true], [none, '']])), '「<b>ホーム画面に追加</b>」を押す', '見当たらなければ、画面を下から上へなぞるか、「その他」を押す'],
+      [tablet(addTop(`<rect x="98" y="35" width="31" height="19" rx="9.5" fill="#0369a1"/><text x="113.5" y="48" font-size="10" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">追加</text><rect x="94" y="31" width="39" height="27" rx="12" fill="none" stroke="${RED}" stroke-width="3.5"/><text x="26" y="118" font-size="7.5" fill="#1e293b" font-family="sans-serif">Webアプリとして開く</text><rect x="104" y="109" width="22" height="13" rx="6.5" fill="#22c55e"/><circle cx="119.5" cy="115.5" r="5" fill="#fff"/>`)), '右上の「<b>追加</b>」を押す', '「Webアプリとして開く」が出たら、緑色（オン）にしておく'],
+      [tablet(home + icon(base)), 'ホーム画面にできた「<b>JDAT岡山</b>」を押して開く', '次からは、いつもこの絵から開きます']
+    ]],
+    android: ['Androidの方（タブレットも同じ）', 'Chrome（赤・黄・緑の丸い絵のアプリ）で開いてから始めます。', [
       [phone(`<rect x="19" y="22" width="88" height="22" rx="11" fill="#e2e8f0"/><rect x="31" y="30" width="46" height="6" rx="3" fill="#94a3b8"/>${dots(122, 33, true, '#1e293b', 2.4)}${ring(122, 33, 15)}${text}`), '画面の<b>右上</b>の「<b>︙</b>」（点が縦に3つ）を押す', ''],
       [phone(menu(48, [[none, ''], [none, ''], [plus, 'ホーム画面に追加', true], [none, '']])), '「<b>ホーム画面に追加</b>」を押す', '見当たらなければ、画面を下から上へなぞる。「アプリをインストール」と出ることもあります'],
       [phone(addTop(`<rect x="66" y="108" width="60" height="22" rx="11" fill="#0369a1"/><text x="96" y="122.5" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">インストール</text><rect x="62" y="104" width="68" height="30" rx="14" fill="none" stroke="${RED}" stroke-width="3.5"/>`)), '「<b>インストール</b>」か「<b>追加</b>」を押す', ''],
@@ -57,13 +65,15 @@
     const all = steps(base);
     return `<div class="ok-oki"><style>${CSS}</style>${Object.keys(all).filter(k => !which.length || which.includes(k)).map(k => {
       const [title, first, list] = all[k];
-      return `<details data-os="${k}"><summary>${title}：絵で見る</summary><p>${first}</p><ol>${list.map(([pic, t, sub], i) => `<li>${pic}<div><span class="no">${i + 1}</span>${t}${sub ? `<small>${sub}</small>` : ''}</div></li>`).join('')}</ol><p><small>絵は説明用です。スマホの版によって、形や場所が少し違うことがあります。</small></p></details>`;
+      return `<details data-os="${k}"><summary>${title}：絵で見る</summary><p>${first}</p><ol>${list.map(([pic, t, sub], i) => `<li>${pic}<div><span class="no">${i + 1}</span>${t}${sub ? `<small>${sub}</small>` : ''}</div></li>`).join('')}</ol><p><small>絵は説明用です。スマホやタブレットの版によって、形や場所が少し違うことがあります。</small></p></details>`;
     }).join('')}</div>`;
   };
   /* 使っているスマホの方だけを、初めから開いておく */
   document.querySelectorAll('[data-okikata]').forEach(e => {
     e.innerHTML = window.okikata(e.dataset.okikata, []);
-    const os = /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iphone' : /Android/.test(navigator.userAgent) ? 'android' : '';
+    const ua = navigator.userAgent;
+    /* 今のiPadはMacと名乗るので、指で触れる画面かどうかで見分ける */
+    const os = /iPhone|iPod/.test(ua) ? 'iphone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ipad' : /Android/.test(ua) ? 'android' : '';
     if (os) e.querySelector(`[data-os="${os}"]`).open = true;
   });
 })();
