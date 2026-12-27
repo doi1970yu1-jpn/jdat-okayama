@@ -11,6 +11,7 @@
   const BEHIND = ['toolbar', 'easy-form-container', 'preview-auto-eval-bar', 'workspace', 'privacy-note'];
   const CSS = `
     #ok-home { z-index: 80; }
+    body.ok-home-on:not(.ok-easy) #toast-notice { top: auto; right: 12px; bottom: 16px; left: 12px; pointer-events: none; }
     #ok-home .hm-list .hm-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     #ok-home .hm-list li { flex-wrap: wrap; }
     #ok-home .hm-list li > span { flex: 1 1 9em; min-width: 0; }
@@ -107,11 +108,14 @@
   topLink.href = '../';
   head.append(el('b', 'アセスメント入力　岡山県歯科医師会版【試験版】'), topLink);
   const body = el('div', '', 'hm-body');
-  home.append(head, body);
+  const here = el('div', '', 'hm-here'); // 今どこにいるか。どの画面でも一番上に出したままにする
+  home.append(head, here, body);
   let screen = 'menu';
   let viewId = null; // 「記録を見る」で開いている記録
   let timer = 0;
   let chipTimer = 0;
+  let hereTitle = '';
+  let moreOpen = {}; // 最初の画面で開いている「ほかにしたいこと」など
 
   /* 最初の画面が出ている間は、後ろの入力欄とボタンをキーボードでも触れないようにする */
   function setBehind(on) {
@@ -132,7 +136,7 @@
     setBehind(true);
     render();
     home.scrollTop = 0;
-    const title = body.querySelector('h1');
+    const title = body.querySelector('h1') || here.querySelector('h1');
     if (title) title.focus({ preventScroll: true });
     const now = body.querySelector('.hm-flow .hm-next');
     if (now) now.scrollIntoView({ block: 'nearest' });
@@ -144,6 +148,8 @@
     home.hidden = true;
     setBehind(false);
     if (edit) {
+      const now = collectSheetState();
+      tip.replaceChildren(el('b', `📍 今ここ：避難所で書く　${isPractice(now) ? '練習中（架空の避難所）' : nameOf(now)}`), el('div', '書いた内容は、この端末に自動で保存されます。'));
       setViewMode('form');
       markChips();
       document.querySelector('.ef-stack > .hm-bar').replaceWith(stepBar(2));
@@ -233,13 +239,37 @@
     return box;
   }
 
+  /* 画面の名前は、上の「今ここ」の帯に出す */
   function heading(text) {
-    const h = el('h1', text);
-    h.tabIndex = -1;
-    return h;
+    hereTitle = text;
+    return '';
   }
 
-  const backToMenu = () => button('← 最初に戻る', () => show('menu'), 'hm-plain');
+  /* 画面ごとの [手順の番号（なければ null）, 避難所の名前など] */
+  function place() {
+    const now = collectSheetState();
+    const name = isPractice(now) ? '練習中（架空の避難所）' : nameOf(now);
+    return { places: [1, ''], easy: [2, name], check: [3, name], saved: [3, name], send: [4, ''] }[screen] || [null, ''];
+  }
+
+  function renderHere() {
+    const menu = screen === 'menu';
+    const [at, name] = place();
+    if (screen === 'easy') hereTitle = '避難所で書く';
+    const text = el('div', '', 'hm-where');
+    const h = el(screen === 'easy' ? 'div' : 'h1', '', 'hm-title');
+    if (screen !== 'easy') h.tabIndex = -1;
+    h.append(el('span', '📍 今ここ', 'hm-pin'), hereTitle);
+    text.append(h);
+    if (name) text.append(el('div', name, 'hm-name'));
+    const row = el('div', '', 'hm-row');
+    if (!menu) row.append(button('← 最初に戻る', () => show('menu'), 'hm-back'));
+    row.append(text);
+    here.replaceChildren(row, ...(at === null ? [] : [stepBar(at)]));
+    head.hidden = !menu;
+    here.classList.toggle('menu', menu);
+  }
+
   const pickPlaces = () => { show('places'); openPicker('plan'); };
 
   function row(title, sub, buttons) {
@@ -313,7 +343,7 @@
       me ? me.name : at > 0 ? '未登録（あとで登録できます）' : '',
       plan.length ? `行く避難所${plan.length}か所` : '',
       count ? `保存した記録${count}件${left ? `・あと${left}か所` : ''}` : '',
-      at <= 3 ? '3と4を、避難所ごとにくり返します' : '',
+      '',
       at === 5 ? `報告済み　${saved.sentAt}` : ''
     ];
     const flow = el('ol', '', 'hm-flow');
@@ -329,7 +359,7 @@
         li.append(el('span', '次にすること'));
       }
       li.append(el('b', name));
-      if (notes[i]) li.append(el('small', notes[i]));
+      if (notes[i] && i <= at) li.append(el('small', notes[i]));
       if (i === at) {
         li.append(el('div', step[1], 'hm-todo'));
         addButtons(li);
@@ -358,25 +388,30 @@
     const grid = el('div', '', 'hm-grid');
     const card = (title, sub, onClick, off) => {
       const c = button('', onClick, 'hm-card');
-      c.append(el('b', title), el('small', off || sub));
-      c.disabled = !!off;
-      grid.append(c);
+      c.append(el('b', title), el('small', sub));
+      if (!off) grid.append(c); // 今は使えない用事は出さない
     };
-    const none = !count && '記録を書くと使えます';
-    const noCur = !cur && !practice && '避難所を開くと使えます';
+    const none = !count;
+    const noCur = !cur && !practice;
     card('避難所を選ぶ', '行く所を決めて書き始める', () => show('places'));
-    card('保存した記録を見る・直す', 'もう一度評価するときも', () => show('sheets'), none);
     card('書きもれを確かめる', nameOf(now), () => show('check'), noCur);
     card('本部に報告する', '集計用のファイルを作る', () => show('send'), none);
     card('印刷・PDF', nameOf(now), () => handlePdfExportClick(), noCur);
-    card('D24Hに写す', '見ながら入力する', () => openD24h(), !count && !practice && '記録を書くと使えます');
+    card('D24Hに写す', '見ながら入力する', () => openD24h(), !count && !practice);
     card('次のチームに引き継ぐ', '全部の記録を渡す・受け取る', () => show('handover'));
     card('記入者を登録・変える', me ? me.name : '未登録', () => openAuthorDialog());
-    card('練習する', isEasy() ? '架空の避難所で1問ずつ' : '架空の見本で試す', practiceStart);
 
-    const title = heading(at === 5 ? '終わった手順' : '報告までの流れ');
-    body.replaceChildren(...parts, title, flow, el('h2', '書き方を選ぶ'), modeSwitch(), el('h2', 'ほかにしたいこと'), grid,
-      button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'), sizeBox);
+    const fold = (title, ...inside) => {
+      const d = el('details', '', 'hm-more');
+      d.open = !!moreOpen[title];
+      d.addEventListener('toggle', () => { moreOpen[title] = d.open; });
+      d.append(el('summary', title), ...inside);
+      return d;
+    };
+    heading(at === 5 ? '報告まで終わり' : '最初の画面');
+    body.replaceChildren(...parts, el('h2', at === 5 ? '終わった手順' : '報告までの流れ'), flow,
+      fold('ほかにしたいこと', grid, button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link')),
+      fold('書き方・文字の大きさを変える', modeSwitch(), sizeBox));
   }
 
   function renderPlaces() {
@@ -392,7 +427,7 @@
       const status = s ? progress(s) : 'まだ';
       list.append(row(it.name, `${it.muni}　${status}`, [del, go]));
     });
-    body.replaceChildren(stepBar(1), heading('避難所を選ぶ'),
+    body.replaceChildren(heading('避難所を選ぶ'),
       el('p', '行く避難所を選んでおくと、名前・市町村・日時・記入者が自動で入ります。'),
       button(plan.length ? '避難所を加える' : '避難所の一覧から選ぶ', () => openPicker('plan'), plan.length ? 'hm-plain' : 'hm-main'),
       el('h2', `行く避難所（${plan.length}か所）`),
@@ -400,7 +435,7 @@
       button('避難所を決めずに、白紙から書く', () => {
         if (!isPractice(collectSheetState()) && !keepCurrentSheet()) return;
         write(() => { clearAllFields(); fillCurrentDateTime(); fillAuthor(true); keepCurrentSheet(); });
-      }, 'hm-plain'), backToMenu());
+      }, 'hm-plain'));
   }
 
   const savedTime = s => {
@@ -438,11 +473,11 @@
     box.append(el('b', '✓ 保存しました'), el('div', nameOf(s.state)), el('div', `${savedTime(s)} に保存　全部で${savedSheets.length}件`),
       button('この記録を見る', () => view(s.id), 'hm-plain'));
     const step = nextStep(collectSheetState(), readState(), readPlan());
-    const parts = [heading('この避難所は終わりました'), box, whereBox(), el('h2', '次にすること')];
+    const parts = [heading('書き終わりました'), box, whereBox(), el('h2', '次にすること')];
     if (step[1]) parts.push(el('p', step[1]));
     parts.push(button(step[2], step[3], 'hm-main'));
     if (step[4]) parts.push(button(step[4], step[5], 'hm-plain'));
-    body.replaceChildren(...parts, backToMenu());
+    body.replaceChildren(...parts);
   }
 
   function view(id) {
@@ -454,7 +489,7 @@
   function renderView() {
     const s = savedSheets.find(x => x.id === viewId);
     if (!s) { screen = 'sheets'; renderSheets(); return; }
-    const parts = [heading(nameOf(s.state)), el('p', `✓ この端末に保存済み（${savedTime(s)}）　${progress(s)}`, 'hm-box')];
+    const parts = [heading(`保存した記録：${nameOf(s.state)}`), el('p', `✓ この端末に保存済み（${savedTime(s)}）　${progress(s)}`, 'hm-box')];
     okEasy.answers(s.state).forEach(([name, rows, mark, meaning]) => {
       parts.push(el('h2', name));
       const list = el('dl', '', 'hm-view');
@@ -467,7 +502,7 @@
     });
     parts.push(button('直す', () => write(() => switchToSheet(s.id)), 'hm-main'),
       button('用紙の形で見る・印刷・PDF', () => { if (isPractice(collectSheetState())) clearAllFields(); switchToSheet(s.id); handlePdfExportClick(); }, 'hm-plain'),
-      button('保存した記録の一覧へ', () => show('sheets'), 'hm-plain'), backToMenu());
+      button('保存した記録の一覧へ', () => show('sheets'), 'hm-plain'));
     body.replaceChildren(...parts);
   }
 
@@ -486,7 +521,7 @@
     });
     body.replaceChildren(heading(`保存した記録（${savedSheets.length}件）`),
       el('p', '同じ避難所に後日また行ったときは「もう一度評価」を押してください。前の記録は残ります。'),
-      savedSheets.length ? list : el('p', 'まだありません。', 'hm-sub'), whereBox(), backToMenu());
+      savedSheets.length ? list : el('p', 'まだありません。', 'hm-sub'), whereBox());
   }
 
   function renderCheck() {
@@ -498,7 +533,7 @@
       issues = [...open.map(([key, text]) => ({ key, text })), ...issues.filter(it => !okEasy.sectionOpen(it.key, now) && !open.some(([k]) => k === it.key || it.key === 'municipality' || it.key === 'q16_num' && k === 'q15' || it.key === 'q18_num' && k === 'q17' || it.key === 'q20_num' && k === 'q19'))];
     }
     issues.sort((a, b) => !!b.number - !!a.number); // 人数の知らせを先に出す
-    const parts = [stepBar(3), heading('書きもれと人数を確かめる'), el('p', nameOf(now))];
+    const parts = [heading('書きもれを確かめる')];
     if (issues.length) {
       const list = el('ul', '', 'hm-list');
       issues.forEach(it => {
@@ -522,7 +557,7 @@
       show('saved');
     }, issues.length ? 'hm-plain' : 'hm-main');
     if (practice) parts.push(el('p', '練習の記録は残りません。本番では、最初の画面の「保存した記録」に入ります。', 'hm-sub'));
-    parts.push(done, button('書く画面に戻る', backToWriting, 'hm-plain'), backToMenu());
+    parts.push(done, button('書く画面に戻る', backToWriting, 'hm-plain'));
     body.replaceChildren(...parts);
   }
 
@@ -538,7 +573,7 @@
     const half = savedSheets.filter(s => !isDone(s)).length;
     const how = el('ol');
     ['下のボタンで、書いた記録を全部まとめたファイル（CSV）を作る', '出てくる「本部への渡し方」のとおりに、本部へ渡す', '最初の画面に戻り、「本部に渡した」を押す'].forEach(t => how.append(el('li', t)));
-    const parts = [stepBar(4), heading('本部に報告する'), how];
+    const parts = [heading('本部に報告する'), how];
     const odd = savedSheets.filter(s => okNumbers.ofSheet(s.state).length);
     if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい記録が${odd.length}件あります（${odd.map(s => nameOf(s.state)).join('、')}）。`, 'hm-warn'), button('記録を開いて確かめる', () => show('sheets'), 'hm-plain'));
     if (half) parts.push(el('p', `書きかけの記録が${half}件あります。そのままでも渡せます。`, 'hm-warn'));
@@ -550,7 +585,6 @@
         el('p', '記入者の氏名・連絡先と、避難所の連絡先が入ります。', 'hm-warn'),
         button('報告文をコピーする', () => { refreshSummary(false); copySummaryText(); }, 'hm-plain'));
     }
-    parts.push(backToMenu());
     body.replaceChildren(...parts);
   }
 
@@ -572,11 +606,12 @@
       }, 'hm-plain'),
       el('h2', '活動が終わったら'),
       el('p', '本部が受け取ったことを確かめてから、この端末の記録を消します。'),
-      button('この端末の記録をすべて消す', () => openWipeDialog(), 'hm-plain'), backToMenu());
+      button('この端末の記録をすべて消す', () => openWipeDialog(), 'hm-plain'));
   }
 
   function render() {
     ({ places: renderPlaces, sheets: renderSheets, saved: renderSaved, view: renderView, check: renderCheck, send: renderSend, handover: renderHandover, easy: okEasy.render }[screen] || renderMenu)();
+    renderHere();
   }
 
   /* 書く画面の項目の並びに、済んだ所と次に書く所の色を付ける */
@@ -604,7 +639,7 @@
 
   const backButton = button('← 最初に戻る', () => show('menu'));
   backButton.id = 'ok-back';
-  const tip = el('div', '書いた内容は、この端末に自動で保存されます。');
+  const tip = el('div');
   tip.id = 'ok-edit-tip';
   const doneButton = button('書き終わった', () => show('check'), 'ef-act-btn preview');
   doneButton.id = 'ok-done';
@@ -625,7 +660,7 @@
   sizeBox.className = 'hm-size';
   body.append(sizeBox);
   okEasy.attach({
-    body, show, isPractice, sizeBox, askNumbers,
+    body, show, isPractice, sizeBox, askNumbers, renderHere,
     normal(page) { // 元と同じ画面に切り替えて、同じ項目の所を開く
       const practice = isPractice(collectSheetState());
       okEasy.leave();

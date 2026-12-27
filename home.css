@@ -61,6 +61,31 @@ body.ok-edit #toast-notice { bottom: 96px; }
 #ok-home .hm-flow .done > .hm-no { left: 9px; top: 5px; width: 26px; height: 26px; }
 #ok-home .hm-flow .done b { font-size: 16px; }
 #ok-home .hm-finish { margin-top: 12px; }
+/* 今どこにいるか（入力の全画面で、上に出したままにする） */
+#ok-home .hm-here { position: sticky; top: 0; z-index: 3; zoom: var(--okz, 1); padding: 8px 14px; border-bottom: 3px solid #0369a1; background: #ffffff; box-shadow: 0 2px 6px rgba(15, 23, 42, .12); }
+#ok-home .hm-here.menu { padding: 6px 14px; }
+#ok-home .hm-row { display: flex; align-items: center; gap: 12px; max-width: 760px; margin: 0 auto; }
+#ok-home .hm-where { flex: 1; min-width: 0; }
+#ok-home .hm-title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; }
+#ok-home .hm-title .hm-pin { display: block; color: #b91c1c; font-size: 14px; }
+#ok-home .menu .hm-title .hm-pin { display: inline; margin-right: 8px; font-size: 15px; }
+#ok-home .hm-name { color: #0b4f7d; font-size: 15px; font-weight: 700; line-height: 1.35; }
+#ok-home .hm-back { flex: none; min-height: 44px; padding: 4px 10px; border: 1.5px solid #64748b; border-radius: 9px; background: #ffffff; color: #0b4f7d; font-size: 14px; font-weight: 700; }
+#ok-home .hm-here .hm-bar { max-width: 760px; margin: 6px auto 0; padding: 0; border: 0; }
+#ok-home .hm-here .hm-bar li { flex: 1; flex-direction: row; justify-content: center; gap: 2px; padding: 2px 0; border-bottom: 3px solid #cbd5e1; font-size: 14px; white-space: nowrap; }
+#ok-home .hm-here .hm-bar li.hm-arrow { display: none; }
+#ok-home .hm-here .hm-bar { gap: 4px; align-items: stretch; }
+#ok-home .hm-here .hm-bar li.now { flex: 1.35; border-color: #0369a1; border-radius: 6px 6px 0 0; background: #0369a1; color: #ffffff; font-size: 15px; }
+#ok-home .hm-here .hm-bar .hm-no { width: auto; height: auto; border: 0; background: none; font-size: 14px; }
+#ok-home .hm-here .hm-bar .hm-no.done { color: #15803d; }
+#ok-home .hm-here .hm-bar .hm-no.now { color: #ffffff; font-size: 15px; }
+#ok-home .hm-more { margin: 14px 0 0; padding: 0 14px; border: 1.5px solid #94a3b8; border-radius: 12px; background: #ffffff; }
+#ok-home .hm-more[open] { padding-bottom: 14px; }
+#ok-home .hm-more .ok-size { margin-top: 12px; }
+#ok-home .hm-more .hm-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr)); }
+#ok-home .hm-more .hm-card { min-height: 64px; padding: 8px 10px; }
+#ok-home .hm-more .hm-link { margin-top: 10px; }
+#ok-home .ez-top b { font-size: 17px; }
 #ok-home .hm-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; width: 100%; margin: 12px 0 0; padding: 10px 14px; border: 2px solid #15803d; border-radius: 12px; background: #f0fdf4; color: #0f172a; text-align: left; }
 #ok-home .hm-saved b { flex: 1 1 60%; font-size: 18px; }
 #ok-home .hm-saved small { order: 1; width: 100%; font-size: 14px; }

@@ -331,14 +331,14 @@
     const practice = ctx.isPractice(s);
     const mine = PAGES.filter(x => x.s === p.s);
     const top = el('div', '', 'ez-top');
-    top.append(button('← 最初に戻る', () => ctx.show('menu')), el('span', practice ? '練習中（本部には送られません）' : '自動で保存しています'));
+    top.append(el('b', `${p.s + 1}　${SECTIONS[p.s]}`), el('span', practice ? '練習中（本部には送られません）' : '自動で保存しています'));
     const bar = el('progress');
     bar.max = PAGES.length;
     bar.value = at + 1;
     bar.setAttribute('aria-label', '進みぐあい');
     const title = el('h1', p.t, 'ez-q');
     title.tabIndex = -1;
-    const parts = [top, el('div', `${p.s + 1}　${SECTIONS[p.s]}（${mine.indexOf(p) + 1}/${mine.length}）　全体 ${at + 1}/${PAGES.length}`, 'hm-sub'), bar, title, el('p', `用紙の項目：${p.form}`, 'ez-form')];
+    const parts = [top, bar, el('div', `この区分 ${mine.indexOf(p) + 1}/${mine.length}問目　全体 ${at + 1}/${PAGES.length}問目`, 'hm-sub'), title, el('p', `用紙の項目：${p.form}`, 'ez-form')];
     if (practice && p.say) {
       const say = el('div', '', 'ez-say');
       say.append(el('b', '練習：こんな様子だったとします（架空）'), p.say);
@@ -377,6 +377,7 @@
     if (box) box.after(alertBox); // 知らせは、数の欄のすぐ下に出す
     ctx.body.oninput = () => { label(); checkNumbers(); };
     document.body.classList.add('ok-easy');
+    ctx.renderHere();
     if (moved === true) {
       ctx.body.parentElement.scrollTop = 0;
       title.focus({ preventScroll: true });
