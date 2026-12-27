@@ -119,6 +119,7 @@ body.ok-easy #toast-notice { top: auto; right: 12px; bottom: 100px; left: 12px; 
 #ask-dialog.ask-num #ask-text { white-space: pre-line; }
 #ask-dialog.ask-num #ask-no { background: #0369a1; border-color: #0369a1; color: #ffffff; }
 #ask-dialog.ask-num #ask-yes { background: #ffffff; border: 1.5px solid #64748b; color: #0f172a; }
+#ok-home [hidden] { display: none !important; }
 #ok-home .ez-alert { margin: 12px 0; padding: 10px 14px; border: 2px solid #b45309; border-radius: 10px; background: #fffbeb; color: #78350f; font-weight: 700; }
 #ok-home .ez-alert.bad { border-color: #b91c1c; background: #fef2f2; color: #7f1d1d; }
 #ok-home .ez-alert p { margin: 0; }
