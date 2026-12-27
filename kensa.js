@@ -171,3 +171,34 @@
     }
   };
 })();
+
+/* 自動の評価に添える注意。評価そのもの（◎〜－）は変えない。g:選んだ答え  f:入力欄の値  mark:今の評価 */
+(function () {
+  const NAMES = {
+    q3: '歯みがき用の水', q4: '歯みがきの場所',
+    q5: '歯ブラシ（大人）', q6: '歯ブラシ（乳幼児）', q7: '歯みがき剤', q8: 'コップ', q9: '入れ歯の洗浄剤', q10: '入れ歯のケース',
+    q11: '歯みがき', q12: '入れ歯の清掃', q13: '乳幼児の介助', q14: '障害児者・要介護者の介助'
+  };
+  const PARTS = { eval_s2: ['q3', 'q4'], eval_s3: ['q5', 'q6', 'q7', 'q8', 'q9', 'q10'], eval_s4: ['q11', 'q12', 'q13', 'q14'] };
+  const filled = v => /[0-9０-９]/.test(String(v || ''));
+
+  window.okEvalNotes = (key, mark, g, f) => {
+    const out = [];
+    if (!mark || mark === '－') return out;
+    if (key === 'eval_s1') {
+      if (mark === '×' && g.q1 === 'b' && (!g.q2 || g.q2 === 'c')) out.push('歯科のチームが来ているか分からないまま、×になっています。分かったら、答えを入れてください。');
+    } else if (PARTS[key]) {
+      const asked = PARTS[key].filter(q => g[q] !== 'x'); // 「不要」は数えない
+      const unknown = asked.filter(q => !g[q] || g[q] === 'e').length;
+      if (unknown * 2 >= asked.length) out.push(`不明・未回答が、${asked.length}つのうち${unknown}つあります。この評価は参考です。`);
+      const bad = asked.filter(q => g[q] === 'd').map(q => NAMES[q]);
+      if (bad.length) out.push(`${key === 'eval_s4' ? 'ほぼできていないこと' : '補充が必要なもの'}があります：${bad.join('、')}`);
+    } else if (key === 'eval_s5') {
+      const yes = [['q15', 'q16_num'], ['q17', 'q18_num'], ['q19', 'q20_num']].filter(([q]) => g[q] === 'a');
+      if (yes.some(([, n]) => !filled(f[n]))) out.push('困っている方の人数が入っていないので、この評価は参考です。');
+      else if (yes.length && !filled(f.evacuee_total) && !filled(f.present_count)) out.push('避難している方の人数が入っていないので、この評価は参考です。');
+      if ((mark === '△' || mark === '×') && yes.filter(([, n]) => filled(f[n])).length > 1) out.push('同じ方を2回以上数えていると、実際より悪い評価になります。');
+    }
+    return out;
+  };
+})();

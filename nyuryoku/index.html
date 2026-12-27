@@ -3192,6 +3192,7 @@
     .ok-flag { background: #fff5f6 !important; border: 1px solid #fda4af !important; color: #9f1239 !important; }
     .ok-flag[aria-pressed="true"] { background: #fecdd3 !important; border-color: #be123c !important; color: #881337 !important; }
     .ok-flag[aria-pressed="true"]::before { content: '✓ '; }
+    .ok-evnote { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #b45309; border-radius: 6px; background: #fffbeb; color: #78350f; font-size: 15px; font-weight: 700; line-height: 1.6; }
     .ok-110 { margin: 6px 0 10px; padding: 8px 10px; border-left: 4px solid #fda4af; border-radius: 4px; background: #fff5f6; color: #9f1239; font-weight: 700; line-height: 1.5; }
     .ef-phrase-btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
   
@@ -6123,6 +6124,20 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
           badge.className = 'ef-eval-mode-badge auto';
           if (resetBtn) resetBtn.style.display = 'none';
         }
+        // 岡山県版：自動の評価に添える注意（kensa.js）
+        const evalBox = badge.closest('.ef-eval-box');
+        if (!evalBox || !window.okEvalNotes) return;
+        evalBox.querySelectorAll('.ok-evnote').forEach(n => n.remove());
+        if (!autoEvalEnabled || manualEvalOverrides[grp]) return;
+        const g = {}, f = {};
+        for (let i = 1; i <= 20; i++) g[`q${i}`] = getSelectedGroupVal(`q${i}`);
+        ['q16_num', 'q18_num', 'q20_num', 'evacuee_total', 'present_count'].forEach(k => { f[k] = getSheetFieldVal(k); });
+        okEvalNotes(grp, getSelectedGroupVal(grp), g, f).forEach(t => {
+          const n = document.createElement('p');
+          n.className = 'ok-evnote';
+          n.textContent = `⚠️ ${t}`;
+          evalBox.append(n);
+        });
       });
     }
 

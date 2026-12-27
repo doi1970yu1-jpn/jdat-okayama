@@ -378,6 +378,16 @@
     }
     const h = help(p);
     if (h) parts.push(h);
+    // 評価は下の方にあって見落とすので、注意は質問のすぐ下に出す（kensa.js）
+    if (p.ev && !manualEvalOverrides[p.ev]) {
+      const mark = s.groups[p.ev];
+      const notes = okEvalNotes(p.ev, mark, s.groups, s.fields);
+      if (notes.length) {
+        const n = el('div', '', 'ok-evnote');
+        n.append(el('div', `自動の評価は「${mark}」です`), ...notes.map(t => el('div', `⚠️ ${t}`, 'ok-evline')));
+        parts.push(n);
+      }
+    }
     parts.push(...BODY[p.type](p, s, practice));
     const alertBox = el('div');
     alertBox.setAttribute('aria-live', 'polite');
