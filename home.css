@@ -250,3 +250,5 @@ body.ok-flow #ok-home .fl-q .ez-opts:has(> .ez-opt:nth-child(6)):not(:has(> .box
 #ok-home .hm-backup { margin-top: 14px; border: 2px solid #b45309; background: #fffbeb; }
 #ok-home .hm-backup.ok { border-color: #15803d; background: #f0fdf4; }
 #ok-home .hm-backup > button { margin-top: 8px; }
+#ok-home .hm-scope .hm-scope-btns { display: grid; gap: 8px; margin: 10px 0; }
+#ok-home .hm-scope .hm-scope-btns button { margin: 0; }

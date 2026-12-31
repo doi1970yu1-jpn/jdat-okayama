@@ -141,6 +141,31 @@
     triggerCsvFileInput();
   }
 
+  /* 総括表を作る単位（県全体・市町村ごと）。市町村が2つ以上あるときだけ出す */
+  function scopeBox() {
+    const munis = listCsvMunicipalities();
+    const now = csvFilterState.municipality;
+    if (munis.length < 2 && !now) return null;
+    const named = munis.filter(m => m !== NO_MUNI).length;
+    const box = el('div', '', 'hm-box hm-scope');
+    box.append(el('b', '総括表を作る単位'),
+      el('div', `記録に${named}市町村${munis.includes(NO_MUNI) ? '（ほかに市町村が未入力の記録）' : ''}が入っています。総括表は本来、1市町村で1枚です。`, 'hm-sub'));
+    const group = el('div', '', 'hm-scope-btns');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', '総括表を作る単位');
+    [['', `県全体（${named}市町村）`], ...munis.map(m => [m, m])].forEach(([v, label]) => {
+      const n = v ? importedCsvRecords.filter(rec => recordMuni(rec) === v).length : importedCsvRecords.length;
+      const b = button(`${label}　${n}件`, () => { setMunicipalityScope(v); render(); }, now === v ? 'hm-main' : 'hm-plain');
+      b.setAttribute('aria-pressed', String(now === v));
+      group.append(b);
+    });
+    box.append(group,
+      el('div', '県全体では市町村ごとに並び、備考の頭に【市町村名】が付きます。', 'hm-sub'),
+      button('市町村ごとに分けて保存する', () => { saveSheetsPerMunicipality(); render(); }, 'hm-plain'),
+      el('div', '「保存する・開く」に、市町村の数だけ総括表ができます。開いて印刷・PDFにしてください。', 'hm-sub'));
+    return box;
+  }
+
   function filterBox() {
     const box = el('div', `今は${getFilteredCsvRecords().length}件だけに絞り込んでいます（全${importedCsvRecords.length}件）。集計も報告も、絞り込んだ分だけになります。`, 'hm-warn');
     box.id = 'hm-filter';
@@ -165,7 +190,8 @@
     const state = el('div', '', 'hm-box');
     state.append(el('b', '今の状態　'), has ? `記録${st.totalRowCount}件・避難所${st.rowCount}か所` : '記録はまだありません');
     if (has && saved.importedAt) state.append(el('div', `最後に取り込んだ日時　${saved.importedAt}`, 'hm-sub'));
-    if (has && isCsvFilterActive()) state.append(filterBox());
+    const onlyMuni = csvFilterState.municipality && !csvFilterState.selectedShelters.length && !csvFilterState.shelterKeyword.trim() && !csvFilterState.selectedDates.length;
+    if (has && isCsvFilterActive() && !onlyMuni) state.append(filterBox());
     if (st.unsureRows.length) state.append(el('div', `どちらが新しいか決めにくい評価が${st.unsureRows.length}か所あります。集計の黄色い注意を見てください。`, 'hm-warn'));
 
     /* [手順の番号, すること, ボタン, 押したとき, 小さいボタン, 押したとき]。元と同じ画面では「確かめる」がない */
@@ -184,6 +210,8 @@
       if (step[4]) box.append(button(step[4], step[5], 'hm-plain'));
     };
     const parts = [el('p', 'こちらは富山県歯科医師会様のプロトタイプを元にしています', 'hm-by'), state];
+    const scope = importedCsvRecords.length ? scopeBox() : null;
+    if (scope) parts.push(scope);
     const odd = has ? okSum.oddPlaces() : [];
     if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい避難所が${odd.length}か所あります（${odd.slice(0, 5).join('、')}${odd.length > 5 ? 'ほか' : ''}）。`, 'hm-warn'), button('人数を確かめる', () => openEasy('check'), 'hm-plain'));
     if (finished) {

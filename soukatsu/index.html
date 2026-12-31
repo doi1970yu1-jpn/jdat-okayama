@@ -4824,15 +4824,28 @@
       return {
         selectedShelters: shelters,
         shelterKeyword: String(obj.shelterKeyword || ''),
-        selectedDates: dates
+        selectedDates: dates,
+        municipality: String(obj.municipality || '') // 岡山県版：空なら県全体、名前があればその市町村だけ
       };
+    }
+
+    /* 岡山県版：取り込んだ記録の市町村（出てきた順）。市町村が空の記録は「市町村未入力」 */
+    const NO_MUNI = '市町村未入力';
+    function recordMuni(rec) {
+      return String((rec && rec.municipality) || '').trim() || NO_MUNI;
+    }
+    function listCsvMunicipalities() {
+      const list = [];
+      importedCsvRecords.forEach(rec => { const m = recordMuni(rec); if (!list.includes(m)) list.push(m); });
+      return list;
     }
 
     function isCsvFilterActive() {
       return !!(
         csvFilterState.selectedShelters.length > 0 ||
         csvFilterState.shelterKeyword.trim() ||
-        csvFilterState.selectedDates.length > 0
+        csvFilterState.selectedDates.length > 0 ||
+        !!csvFilterState.municipality
       );
     }
 
@@ -4840,14 +4853,21 @@
       csvFilterState = {
         selectedShelters: [],
         shelterKeyword: '',
-        selectedDates: []
+        selectedDates: [],
+        municipality: ''
       };
       const inpKw = document.getElementById('csv-filter-keyword');
       if (inpKw) inpKw.value = '';
     }
 
     function getFilteredCsvRecords() {
-      if (!isCsvFilterActive()) return importedCsvRecords;
+      const muni = csvFilterState.municipality;
+      const munis = listCsvMunicipalities();
+      /* 県全体で市町村が混ざるときは、市町村ごとにまとめて並べる（市町村の中の順は、取り込んだ順のまま） */
+      const grouped = !muni && munis.length > 1
+        ? munis.flatMap(m => importedCsvRecords.filter(rec => recordMuni(rec) === m))
+        : importedCsvRecords;
+      if (!isCsvFilterActive()) return grouped;
       const kw = csvFilterState.shelterKeyword.trim().toLowerCase();
       const shelterSet = csvFilterState.selectedShelters.length > 0
         ? new Set(csvFilterState.selectedShelters)
@@ -4856,7 +4876,8 @@
         ? new Set(csvFilterState.selectedDates)
         : null;
 
-      return importedCsvRecords.filter(rec => {
+      return grouped.filter(rec => {
+        if (muni && recordMuni(rec) !== muni) return false;
         const sName = (rec.shelter_name || '').trim();
         const sKey = sName || '__EMPTY__';
         if (shelterSet && !shelterSet.has(sKey)) {
@@ -5066,6 +5087,34 @@
       if (isCsvAutoApplyEnabled()) {
         applyImportedCsvToTables(false);
       }
+    }
+
+    /* 岡山県版：総括表を作る単位を選ぶ（空＝県全体）。ほかの絞り込みは外す */
+    function setMunicipalityScope(muni) {
+      resetCsvFilterState();
+      csvFilterState.municipality = muni || '';
+      renderImportedCsvList();
+      applyImportedCsvToTables(false);
+    }
+
+    /* 岡山県版：市町村ごとに1枚ずつ、シート一覧へ保存する。終わったら元の表示に戻す */
+    function saveSheetsPerMunicipality() {
+      const munis = listCsvMunicipalities();
+      if (munis.length === 0) { showToast('取り込んだ記録がありません', true); return; }
+      const before = normalizeCsvFilterState(csvFilterState);
+      const titleInp = document.getElementById('sheet-save-title-input');
+      munis.forEach(m => {
+        setMunicipalityScope(m);
+        if (titleInp) titleInp.value = '';
+        saveCurrentAsNewSheet();
+      });
+      csvFilterState = before;
+      renderImportedCsvList();
+      applyImportedCsvToTables(false);
+      activeSavedSheetId = null;
+      persistActiveSavedSheetId();
+      renderSavedSheetsDrawer(false);
+      showToast(`市町村ごとに${munis.length}つの総括表を、シート一覧に保存しました`);
     }
 
     function clearCsvFilter() {
@@ -5855,8 +5904,12 @@
         const m = (r.municipality || '').trim();
         if (m && !munis.includes(m)) munis.push(m);
       });
-      if (munis.length > 0) {
-        nextMeta.municipality = munis.join('・');
+      if (munis.length === 0) {
+        nextMeta.municipality = ''; // 前の市町村名を残さない
+      } else if (munis.length === 1) {
+        nextMeta.municipality = munis[0];
+      } else if (munis.length > 1) {
+        nextMeta.municipality = `岡山県全体（${munis.length}市町村）`; // 総括表は本来1市町村で1枚。混ざるときは県全体の表
       }
 
       const validDates = [];
@@ -5929,6 +5982,13 @@
         rows23: {}
       };
 
+      /* 岡山県版：県全体の表では、どの市町村の避難所か分かるよう、備考の頭に市町村名を付ける */
+      const mixedMuni = new Set(targetRecords.map(recordMuni)).size > 1;
+      const remarksOf = (rec, compact) => {
+        const text = buildSummarizedRemarks(rec, compact);
+        return mixedMuni ? `【${recordMuni(rec)}】${text}` : text;
+      };
+
       /* 【災歯2-2】対象レコード（No.1〜No.N）のデータ構築 */
       targetRecords.forEach((rec, idx) => {
         const rowNo = String(idx + 1);
@@ -5960,7 +6020,7 @@
           q18: toHalfWidthDigits(rec.q18_num).replace(/人$/u, ''),
           q19: rec.q19 || '',
           q20: toHalfWidthDigits(rec.q20_num).replace(/人$/u, ''),
-          remarks: buildSummarizedRemarks(rec, true)
+          remarks: remarksOf(rec, true)
         };
       });
 
@@ -5977,7 +6037,7 @@
           eval_3: rec.eval_s3 || '',
           eval_4: rec.eval_s4 || '',
           eval_5: rec.eval_s5 || '',
-          remarks: buildSummarizedRemarks(rec, false)
+          remarks: remarksOf(rec, false)
         };
       });
 
