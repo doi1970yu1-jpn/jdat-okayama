@@ -3205,6 +3205,8 @@
     dialog.ok-dialog p { margin: 0 0 12px; }
     dialog.ok-dialog label { display: block; margin: 10px 0; font-weight: 700; }
     dialog.ok-dialog input[type="password"], dialog.ok-dialog input[type="text"] { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; font-size: 16px; background: #fff; color: #0f172a; }
+    /* iPhoneの「強力なパスワード」を出さないため、type="password" を使わず文字を伏せる */
+    dialog.ok-dialog input.pass-mask { -webkit-text-security: disc; text-security: disc; }
     dialog.ok-dialog input[type="checkbox"] { width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; }
     dialog.ok-dialog .ok-err { min-height: 1.6em; color: #b91c1c; font-weight: 700; }
     dialog.ok-dialog .ok-row { display: flex; gap: 10px; }
@@ -5080,8 +5082,8 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     <form id="pass-form" autocomplete="off">
       <h2 id="pass-title"></h2>
       <p id="pass-desc"></p>
-      <label>パスワード<input type="password" id="pass-1" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
-      <label id="pass-2-row">もう一度入力<input type="password" id="pass-2" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
+      <label>パスワード<input type="text" id="pass-1" class="pass-mask" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore></label>
+      <label id="pass-2-row">もう一度入力<input type="text" id="pass-2" class="pass-mask" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore></label>
       <label><input type="checkbox" id="pass-show">パスワードを表示する</label>
       <div id="pass-err" class="ok-err" role="alert"></div>
       <div class="ok-row">
@@ -9076,9 +9078,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const plain = JSON.stringify({ app: 'saishi_2_1_handover', formatVersion: 1, exportedAt: now.toISOString(), sheets: savedSheets });
       const file = await askPassword({
         title: '申し送りファイルを暗号化',
-        desc: `全${count}件を暗号化して書き出します。パスワードは12文字以上にし、ファイルとは別の方法（電話など）で伝えてください。忘れると誰にも開けません。`,
+        desc: `全${count}件を暗号化して書き出します。パスワードは4文字以上にし、ファイルとは別の方法（電話など）で伝えてください。忘れると誰にも開けません。`,
         okLabel: '暗号化して書き出す',
         confirm: true,
+        minLength: 4,
         run: async password => encryptHandover(plain, password)
       });
       if (!file) return;
@@ -9179,7 +9182,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     }
 
     /* パスワード入力画面。run の結果を返す（やめた場合は null）。パスワードは保存しない */
-    function askPassword({ title, desc, okLabel, confirm, run }) {
+    function askPassword({ title, desc, okLabel, confirm, run, minLength = 12 }) {
       const $ = id => document.getElementById(id);
       const dlg = $('pass-dialog');
       const p1 = $('pass-1'), p2 = $('pass-2'), err = $('pass-err'), okBtn = $('pass-ok'), show = $('pass-show');
@@ -9189,9 +9192,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       $('pass-2-row').style.display = confirm ? '' : 'none';
       p1.value = p2.value = err.textContent = '';
       show.checked = false;
-      p1.type = p2.type = 'password';
+      p1.classList.add('pass-mask'); p2.classList.add('pass-mask');
       okBtn.disabled = false;
-      show.onchange = () => { p1.type = p2.type = show.checked ? 'text' : 'password'; };
+      show.onchange = () => { [p1, p2].forEach(x => x.classList.toggle('pass-mask', !show.checked)); };
       return new Promise(resolve => {
         let result = null;
         let closed = false;
@@ -9205,7 +9208,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
           ev.preventDefault();
           if (okBtn.disabled) return;
           const password = p1.value;
-          if (confirm && Array.from(password).length < 12) { err.textContent = 'パスワードは12文字以上にしてください'; return; }
+          if (confirm && Array.from(password).length < minLength) { err.textContent = `パスワードは${minLength}文字以上にしてください`; return; }
           if (confirm && password !== p2.value) { err.textContent = '2回の入力が一致していません'; return; }
           if (!password) { err.textContent = 'パスワードを入力してください'; return; }
           err.textContent = '';

@@ -743,6 +743,17 @@
     body.replaceChildren(...parts);
   }
 
+  /* 受け取る前の手順。ファイル選びの画面では、選べないファイルが灰色になり、空に見えるため */
+  function receiveSteps() {
+    const list = el('ol', '', 'hm-steps');
+    ['LINEやメールで届いたファイルは、先に「ファイルに保存」しておく',
+      '下の「ファイルを読み込む」を押す',
+      '開いた画面で「JDAT岡山_」で始まり「申し送り暗号化」と付いたファイルを選ぶ。ほかのファイルは灰色で選べません',
+      '見つからないときは、画面下の「最近使った項目」を押すか、上の検索に「JDAT」と入れる',
+      '前のチームから聞いたパスワードを入れる'].forEach(t => list.append(el('li', t)));
+    return list;
+  }
+
   function renderHandover() {
     const make = button('渡すファイルを作る', async () => {
       if (isPractice(collectSheetState())) clearAllFields();
@@ -755,6 +766,7 @@
       make,
       el('h2', '受け取る'),
       el('p', '前のチームのファイルを選びます。今ある記録は消えません。'),
+      receiveSteps(),
       button('ファイルを読み込む', () => {
         if (isPractice(collectSheetState())) clearAllFields();
         triggerJsonImport();

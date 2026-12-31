@@ -12,6 +12,8 @@
 #ok-home .hm-sub { color: #334155; font-size: 14px; }
 #ok-home .hm-by { margin: 0 0 12px; font-size: 15px; font-weight: 700; }
 #ok-home .hm-warn { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #d97706; border-radius: 4px; background: #fffbeb; color: #78350f; font-size: 15px; font-weight: 700; }
+#ok-home .hm-steps { margin: 8px 0 12px; padding-left: 1.6em; font-size: 15px; line-height: 1.6; }
+#ok-home .hm-steps li { margin: 4px 0; }
 #ok-home .hm-next { padding: 14px; border: 3px solid #0369a1; border-radius: 12px; background: #eff6ff; }
 #ok-home .hm-next b { display: block; margin: 0 0 10px; font-size: 20px; line-height: 1.4; }
 #ok-home .hm-next span { color: #0b4f7d; font-size: 14px; font-weight: 700; }
