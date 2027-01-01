@@ -145,15 +145,17 @@
   function scopeBox() {
     const munis = listCsvMunicipalities();
     const now = csvFilterState.municipality;
-    if (munis.length < 2 && !now) return null;
+    if (munis.length < 2 && !now && !listOutsideMunicipalities().length) return null;
     const named = munis.filter(m => m !== NO_MUNI).length;
+    const outside = listOutsideMunicipalities();
     const box = el('div', '', 'hm-box hm-scope');
     box.append(el('b', '総括表を作る単位'),
       el('div', `記録に${named}市町村${munis.includes(NO_MUNI) ? '（ほかに市町村が未入力の記録）' : ''}が入っています。総括表は本来、1市町村で1枚です。`, 'hm-sub'));
+    if (outside.length) box.append(el('div', `⚠️ 岡山県外の記録が入っています（${outside.join('、')}）。ほかの県の記録を間違えて取り込んでいないか確かめてください。その県の記録だけで作るときは、下でその市町村を選んでください。`, 'hm-warn'));
     const group = el('div', '', 'hm-scope-btns');
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', '総括表を作る単位');
-    [['', `県全体（${named}市町村）`], ...munis.map(m => [m, m])].forEach(([v, label]) => {
+    [['', outside.length ? `全部まとめて（${named}市町村）` : `県全体（${named}市町村）`], ...munis.map(m => [m, outside.includes(m) ? `${m}（岡山県外）` : m])].forEach(([v, label]) => {
       const n = v ? importedCsvRecords.filter(rec => recordMuni(rec) === v).length : importedCsvRecords.length;
       const b = button(`${label}　${n}件`, () => { setMunicipalityScope(v); render(); }, now === v ? 'hm-main' : 'hm-plain');
       b.setAttribute('aria-pressed', String(now === v));

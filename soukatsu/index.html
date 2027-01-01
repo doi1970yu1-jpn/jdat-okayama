@@ -4831,6 +4831,17 @@
 
     /* 岡山県版：取り込んだ記録の市町村（出てきた順）。市町村が空の記録は「市町村未入力」 */
     const NO_MUNI = '市町村未入力';
+    /* 岡山県の27市町村（nyuryoku/hinanjo.js と同じ）。県をまたぐ記録に気づけるようにする */
+    const OKAYAMA_MUNIS = ["岡山市","倉敷市","津山市","玉野市","笠岡市","井原市","総社市","高梁市","新見市","備前市","瀬戸内市","赤磐市","真庭市","美作市","浅口市","和気町","早島町","里庄町","矢掛町","新庄村","鏡野町","勝央町","奈義町","西粟倉村","久米南町","美咲町","吉備中央町"];
+    function isOutsideOkayama(muni) {
+      const m = String(muni || '').normalize('NFKC').replace(/\s+/g, '').replace(/^岡山県/, '');
+      if (!m || m === NO_MUNI) return false;
+      if (importedCsvRecords.length && importedCsvRecords.every(rec => String(rec.id || '').startsWith('sample_'))) return false; // 練習の見本は架空の市
+      return !OKAYAMA_MUNIS.some(o => m.startsWith(o)); // 「岡山市北区」なども岡山市
+    }
+    function listOutsideMunicipalities() {
+      return listCsvMunicipalities().filter(isOutsideOkayama);
+    }
     function recordMuni(rec) {
       return String((rec && rec.municipality) || '').trim() || NO_MUNI;
     }
@@ -5909,7 +5920,11 @@
       } else if (munis.length === 1) {
         nextMeta.municipality = munis[0];
       } else if (munis.length > 1) {
-        nextMeta.municipality = `岡山県全体（${munis.length}市町村）`; // 総括表は本来1市町村で1枚。混ざるときは県全体の表
+        /* 総括表は本来1市町村で1枚。混ざるときは県全体の表。岡山県外が入っていれば、そう書く */
+        const outside = munis.filter(isOutsideOkayama).length;
+        nextMeta.municipality = outside
+          ? `全体（${munis.length}市町村・うち岡山県外${outside}）`
+          : `岡山県全体（${munis.length}市町村）`;
       }
 
       const validDates = [];
