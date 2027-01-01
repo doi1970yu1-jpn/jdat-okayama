@@ -3068,6 +3068,20 @@
             D24H転記用を開く（見ながら写す）
           </button>
 
+          <div id="csv-scope-box" class="csv-filter-box">
+            <div class="csv-filter-head">
+              <span class="csv-tools-label">🗾 総括表を作る単位（県全体・市町村ごと）</span>
+            </div>
+            <div id="csv-scope-warn" class="csv-filter-status" style="display: none;"></div>
+            <div class="csv-filter-field">
+              <label for="csv-scope-select" class="csv-filter-sublabel">単位を選ぶと、総括表がその分だけになります</label>
+              <select id="csv-scope-select" class="csv-filter-select" onchange="setMunicipalityScope(this.value)"></select>
+            </div>
+            <button type="button" id="btn-save-per-muni" class="csv-action-btn" style="padding: 9px 12px; font-size: 12px;" onclick="saveSheetsPerMunicipality()">
+              🗂️ 市町村ごとに分けて、シート一覧に保存する
+            </button>
+          </div>
+
           <div id="csv-filter-box" class="csv-filter-box">
             <div class="csv-filter-head">
               <span class="csv-tools-label">🔍 条件抽出（複数選択可）</span>
@@ -4905,7 +4919,30 @@
       });
     }
 
+    /* 岡山県版：くわしい操作の「総括表を作る単位」 */
+    function refreshScopeUI() {
+      const sel = document.getElementById('csv-scope-select');
+      if (!sel) return;
+      const munis = listCsvMunicipalities();
+      const outside = listOutsideMunicipalities();
+      const named = munis.filter(m => m !== NO_MUNI).length;
+      const opts = [['', `${outside.length ? '全部まとめて' : '県全体'}（${named}市町村）　${importedCsvRecords.length}件`],
+        ...munis.map(m => [m, `${m}${outside.includes(m) ? '（岡山県外）' : ''}　${importedCsvRecords.filter(rec => recordMuni(rec) === m).length}件`])];
+      if (csvFilterState.municipality && !munis.includes(csvFilterState.municipality)) opts.push([csvFilterState.municipality, `${csvFilterState.municipality}　0件`]);
+      sel.replaceChildren(...opts.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
+      sel.value = csvFilterState.municipality || '';
+      sel.disabled = munis.length === 0;
+      const saveBtn = document.getElementById('btn-save-per-muni');
+      if (saveBtn) saveBtn.disabled = munis.length === 0;
+      const warn = document.getElementById('csv-scope-warn');
+      if (warn) {
+        warn.style.display = outside.length ? '' : 'none';
+        warn.textContent = outside.length ? `⚠️ 岡山県外の記録が入っています（${outside.join('、')}）。間違えて取り込んでいないか確かめてください。` : '';
+      }
+    }
+
     function refreshCsvFilterOptionsUI() {
+      refreshScopeUI();
       const shelterListEl = document.getElementById('csv-filter-shelter-list');
       const dateListEl = document.getElementById('csv-filter-date-list');
       const inpKw = document.getElementById('csv-filter-keyword');
